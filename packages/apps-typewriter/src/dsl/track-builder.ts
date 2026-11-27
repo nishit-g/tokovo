@@ -232,13 +232,13 @@ export class TypewriterTrackBuilder {
   }
 
   at(time: string | number): TypewriterPointBuilder {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new TypewriterPointBuilder(frame, this._deviceId, this._events, this._getOrder, this._defaults);
   }
 
   span(start: string | number, end: string | number): TypewriterSpanBuilder {
-    const startFrame = typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
-    const endFrame = typeof end === "number" ? end : parseTimeToFrames(end, this._fps);
+    const startFrame = parseTimeToFrames(start, this._fps);
+    const endFrame = parseTimeToFrames(end, this._fps);
     const duration = Math.max(0, endFrame - startFrame);
     return new TypewriterSpanBuilder(startFrame, duration, this._deviceId, this._events, this._getOrder, this._defaults);
   }

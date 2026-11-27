@@ -1,5 +1,4 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 import { ensembleLaunchRoomCamera } from "./ensemble-launch-room.camera.js";
 
 const FPS = 30;
@@ -76,8 +75,8 @@ const ensembleVoice = {
   },
 } as const;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "ensemble-launch-room",
     title: "Launch Room: Three-Person Cut",
     description:
@@ -96,19 +95,13 @@ export default defineEpisode({
       "blurb-voice",
       "cinematography",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 780,
-    apps: ["app_whatsapp"],
+    fps: FPS,
+    duration: "26s",
+    seed: "ensemble-launch-room-v1",
   },
-  build: () =>
-    episode("ensemble-launch-room", {
-      fps: FPS,
-      duration: "26s",
-      title: "Launch Room: Three-Person Cut",
-      seed: "ensemble-launch-room-v1",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -153,11 +146,9 @@ export default defineEpisode({
         whatsapp.switchTo("ensemble_room", "0s");
 
         whatsapp.span("2.2s", "2.85s").typing("Teal");
-        whatsapp
-          .at("3s")
-          .receive("Teal", "Why is Legal reacting with 👀?", {
-            messageId: "ensemble_teal_legal",
-          });
+        whatsapp.at("3s").receive("Teal", "Why is Legal reacting with 👀?", {
+          messageId: "ensemble_teal_legal",
+        });
 
         whatsapp.at("8.2s").send("…it went company-wide.", {
           messageId: "ensemble_mint_company",
@@ -187,21 +178,17 @@ export default defineEpisode({
         });
 
         whatsapp.span("15.1s", "18s").typing("Violet");
-        whatsapp
-          .at("18.2s")
-          .receive("Violet", "Keep it. Engagement tripled.", {
-            messageId: "ensemble_violet_keep",
-          });
+        whatsapp.at("18.2s").receive("Violet", "Keep it. Engagement tripled.", {
+          messageId: "ensemble_violet_keep",
+        });
 
         whatsapp.at("21.2s").send("We’re safe?", {
           messageId: "ensemble_mint_relief",
         });
 
-        whatsapp
-          .at("23.05s")
-          .receive("Violet", "But rename the file.", {
-            messageId: "ensemble_violet_rename",
-          });
+        whatsapp.at("23.05s").receive("Violet", "But rename the file.", {
+          messageId: "ensemble_violet_rename",
+        });
       })
       .voice(ensembleVoice, (voice) => {
         voice.at("0.45s").play("mint-scheduled", { volume: 0.9 });
@@ -220,116 +207,104 @@ export default defineEpisode({
           intensity: 0.84,
         });
 
-        overlay.span("0s", "3s").performer(
-          "/performers/teal-manager/calm.png",
-          {
+        overlay
+          .span("0s", "3s")
+          .performer("/performers/teal-manager/calm.png", {
             lane: "teal",
             xPct: 0.14,
             yPct: 0.72,
             intensity: 0.28,
-          },
-        );
-        overlay.span("3s", "13.2s").performer(
-          "/performers/teal-manager/suspicious.png",
-          {
+          });
+        overlay
+          .span("3s", "13.2s")
+          .performer("/performers/teal-manager/suspicious.png", {
             lane: "teal",
             xPct: 0.14,
             yPct: 0.72,
             intensity: 0.28,
-          },
-        );
-        overlay.span("13.2s", "26s").performer(
-          "/performers/teal-manager/judgmental.png",
-          {
+          });
+        overlay
+          .span("13.2s", "26s")
+          .performer("/performers/teal-manager/judgmental.png", {
             lane: "teal",
             xPct: 0.14,
             yPct: 0.72,
             intensity: 0.28,
-          },
-        );
+          });
 
-        overlay.span("0s", "3s").performer(
-          "/performers/mint-sprite/proud.png",
-          {
+        overlay
+          .span("0s", "3s")
+          .performer("/performers/mint-sprite/proud.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
-        overlay.span("3s", "8.2s").performer(
-          "/performers/mint-sprite/frozen.png",
-          {
+          });
+        overlay
+          .span("3s", "8.2s")
+          .performer("/performers/mint-sprite/frozen.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
-        overlay.span("8.2s", "18.2s").performer(
-          "/performers/mint-sprite/guilty.png",
-          {
+          });
+        overlay
+          .span("8.2s", "18.2s")
+          .performer("/performers/mint-sprite/guilty.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
-        overlay.span("18.2s", "21s").performer(
-          "/performers/mint-sprite/frozen.png",
-          {
+          });
+        overlay
+          .span("18.2s", "21s")
+          .performer("/performers/mint-sprite/frozen.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
-        overlay.span("21s", "23.05s").performer(
-          "/performers/mint-sprite/proud.png",
-          {
+          });
+        overlay
+          .span("21s", "23.05s")
+          .performer("/performers/mint-sprite/proud.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
-        overlay.span("23.05s", "26s").performer(
-          "/performers/mint-sprite/frozen.png",
-          {
+          });
+        overlay
+          .span("23.05s", "26s")
+          .performer("/performers/mint-sprite/frozen.png", {
             lane: "mint",
             xPct: 0.5,
             yPct: 0.76,
             intensity: 0.12,
-          },
-        );
+          });
 
-        overlay.span("0s", "10.6s").performer(
-          "/performers/violet-founder/composed.png",
-          {
+        overlay
+          .span("0s", "10.6s")
+          .performer("/performers/violet-founder/composed.png", {
             lane: "violet",
             xPct: 0.86,
             yPct: 0.72,
             intensity: 0.26,
-          },
-        );
-        overlay.span("10.6s", "18.2s").performer(
-          "/performers/violet-founder/interrupt.png",
-          {
+          });
+        overlay
+          .span("10.6s", "18.2s")
+          .performer("/performers/violet-founder/interrupt.png", {
             lane: "violet",
             xPct: 0.86,
             yPct: 0.72,
             intensity: 0.26,
-          },
-        );
-        overlay.span("18.2s", "26s").performer(
-          "/performers/violet-founder/verdict.png",
-          {
+          });
+        overlay
+          .span("18.2s", "26s")
+          .performer("/performers/violet-founder/verdict.png", {
             lane: "violet",
             xPct: 0.86,
             yPct: 0.72,
             intensity: 0.26,
-          },
-        );
+          });
       })
       .audio((audio) => {
         audio.span("0s", "26s").bgm("/music/ambient-track.mp3", {
@@ -337,6 +312,5 @@ export default defineEpisode({
           fadeIn: "1.2s",
           fadeOut: "1.8s",
         });
-      })
-      .build(),
-});
+      }),
+);

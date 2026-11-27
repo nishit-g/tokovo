@@ -1,6 +1,7 @@
+import { instagramMessageGeometry } from "../layout/message.js";
 import React from "react";
-import type { WorldState } from "@tokovo/core";
-import { pulse, useFps, useInputField, useTime } from "@tokovo/react";
+import type { WorldState, ChatLayoutState } from "@tokovo/core";
+import { pulse, useLayout, useFps, useInputField, useTime } from "@tokovo/react";
 import { AppShell } from "./AppShell.js";
 import { Avatar, Icon, formatRelativeTime } from "./components.js";
 import { useInstagramTheme } from "./ThemeContext.js";
@@ -17,6 +18,12 @@ export const DMThread: React.FC<{
   deviceId: string;
   t: number;
 }> = ({ world, deviceId }) => {
+  const layout = useLayout<ChatLayoutState>();
+  if (!layout) throw new Error("CHAT_LAYOUT_MISSING: instagram");
+  const threadRect = layout.semantic?.regions.dm_thread?.rect;
+  const viewportWidth = layout.semantic?.regions.app?.rect.width;
+  if (!threadRect || viewportWidth === undefined)
+    throw new Error("CHAT_REGIONS_MISSING: instagram");
   const theme = useInstagramTheme();
   const frame = useTime();
   const fps = useFps();
@@ -40,15 +47,14 @@ export const DMThread: React.FC<{
   const lead = getUserById(world, deviceId, participants[0]) ?? undefined;
   const title =
     thread.title ??
-    participants
-      .map((id) => getUserById(world, deviceId, id)?.displayName ?? "Unknown")
-      .join(", ");
+    participants.map((id) => getUserById(world, deviceId, id)?.displayName ?? "Unknown").join(", ");
 
   return (
     <AppShell>
       <div
         style={{
           height: theme.spacing.headerHeight,
+          boxSizing: "border-box",
           display: "flex",
           alignItems: "center",
           gap: 12,
@@ -87,16 +93,16 @@ export const DMThread: React.FC<{
         style={{
           flex: 1,
           minHeight: 0,
-          overflow: "auto",
-          padding: "16px",
-          display: "flex",
-          flexDirection: "column",
-          gap: 10,
+          overflow: "hidden",
+          position: "relative",
         }}
       >
         {messages.map((message, index) => {
           const sender = getUserById(world, deviceId, message.senderId);
           const isSelf = message.senderId === currentUser?.id;
+          const item = layout.messageLayouts[message.id];
+          if (!item?.rect) throw new Error(`INSTAGRAM_MESSAGE_LAYOUT_MISSING: ${message.id}`);
+          const geometry = instagramMessageGeometry(message, viewportWidth, isSelf);
           const previous = messages[index - 1];
           const showTime = !previous || message.createdAt - previous.createdAt > 45 * 60 * 1000;
           return (
@@ -104,7 +110,11 @@ export const DMThread: React.FC<{
               {showTime ? (
                 <div
                   style={{
-                    alignSelf: "center",
+                    position: "absolute",
+                    top: item.y - threadRect.y - 36,
+                    left: "50%",
+                    transform: "translateX(-50%)",
+                    lineHeight: "14px",
                     padding: "6px 10px",
                     borderRadius: 999,
                     background: theme.colors.surfaceRaised,
@@ -117,18 +127,28 @@ export const DMThread: React.FC<{
               ) : null}
 
               {!isSelf ? (
-                <div style={{ display: "flex", alignItems: "flex-end", gap: 8 }}>
+                <div
+                  style={{
+                    position: "absolute",
+                    top: item.y - threadRect.y,
+                    left: 16,
+                    display: "flex",
+                    alignItems: "flex-end",
+                    gap: 8,
+                  }}
+                >
                   <Avatar size={28} src={sender?.avatarUrl} />
                   <div
                     style={{
-                      maxWidth: "72%",
+                      width: geometry.width,
+                      boxSizing: "border-box",
                       padding: "10px 13px",
                       borderRadius: 18,
                       borderBottomLeftRadius: 8,
                       background: theme.colors.surfaceRaised,
                       color: theme.colors.textPrimary,
                       fontSize: 14,
-                      lineHeight: 1.42,
+                      lineHeight: "20px",
                       whiteSpace: "pre-wrap",
                     }}
                   >
@@ -140,31 +160,34 @@ export const DMThread: React.FC<{
                           borderRadius: 12,
                           background: theme.colors.accentSoft,
                           fontSize: 12,
+                          lineHeight: "18px",
+                          whiteSpace: "nowrap",
                           color: theme.colors.textSecondary,
                         }}
                       >
                         Replied to your story
                       </div>
                     ) : null}
-                    {message.text}
+                    {geometry.textLines.join("\n")}
                   </div>
                 </div>
               ) : (
-                <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                <div style={{ position: "absolute", top: item.y - threadRect.y, right: 16 }}>
                   <div
                     style={{
-                      maxWidth: "74%",
+                      width: geometry.width,
+                      boxSizing: "border-box",
                       padding: "10px 13px",
                       borderRadius: 18,
                       borderBottomRightRadius: 8,
                       background: `linear-gradient(135deg, ${theme.colors.accentWarm}, ${theme.colors.accent})`,
                       color: "#FFFFFF",
                       fontSize: 14,
-                      lineHeight: 1.42,
+                      lineHeight: "20px",
                       whiteSpace: "pre-wrap",
                     }}
                   >
-                    {message.text}
+                    {geometry.textLines.join("\n")}
                   </div>
                 </div>
               )}
@@ -173,11 +196,17 @@ export const DMThread: React.FC<{
         })}
 
         {thread.typingUserId ? (
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <Avatar
-              size={28}
-              src={getUserById(world, deviceId, thread.typingUserId)?.avatarUrl}
-            />
+          <div
+            style={{
+              position: "absolute",
+              top: (layout.typingLayout?.y ?? threadRect.y) - threadRect.y,
+              left: 16,
+              display: "flex",
+              alignItems: "center",
+              gap: 8,
+            }}
+          >
+            <Avatar size={28} src={getUserById(world, deviceId, thread.typingUserId)?.avatarUrl} />
             <div
               style={{
                 display: "inline-flex",
@@ -211,6 +240,9 @@ export const DMThread: React.FC<{
       <div
         style={{
           padding: "10px 12px 12px",
+          height: 64,
+          boxSizing: "border-box",
+          flexShrink: 0,
           borderTop: `1px solid ${theme.colors.border}`,
           display: "flex",
           alignItems: "center",

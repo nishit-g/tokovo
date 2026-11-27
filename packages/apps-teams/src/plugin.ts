@@ -31,9 +31,9 @@ const teamsViews: PluginViews = {
 
 const teamsAssets = {
   sounds: {
-    "app_teams.message_out": "plugins/teams/sent.wav",
-    "app_teams.call_start": "plugins/teams/call_start.wav",
-    "app_teams.call_end": "plugins/teams/call_end.wav",
+    "app_teams.message_out": "generated/core/tap.wav",
+    "app_teams.call_start": "generated/core/ringtone.wav",
+    "app_teams.call_end": "generated/core/call-end.wav",
   },
   icons: {
     app_icon: "/icons/teams.svg",

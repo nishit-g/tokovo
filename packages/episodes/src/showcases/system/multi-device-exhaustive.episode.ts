@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "multi-device-exhaustive",
     title: "Multi-Device Exhaustive",
     description:
@@ -12,18 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 140,
     tags: ["system", "multi-device", "split-screen", "recording", "parallel"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 990,
-    apps: ["app_whatsapp", "app_x"],
+    fps: 30,
+    duration: "33s",
   },
-  build: () =>
-    episode("multi-device-exhaustive", {
-      fps: 30,
-      duration: "33s",
-      title: "Multi-Device Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone_left", "iphone16", {
         app: "app_whatsapp",
         screenRecording: true,
@@ -55,39 +48,44 @@ export default defineEpisode({
           },
         ],
       })
-      .snapshot("app_x", "phone_right", {
-        schemaVersion: 2,
-        currentUserId: "u_me",
-        users: [
-          {
-            id: "u_me",
-            name: "Me",
-            handle: "parallelcut",
-            followers: 9200,
-            following: 290,
-            verified: "blue",
-          },
-          {
-            id: "u_news",
-            name: "Newsroom",
-            handle: "newsroom",
-            followers: 110200,
-            following: 91,
-            verified: "gold",
-          },
-        ],
-        tweets: [
-          {
-            id: "tw_parallel",
-            authorId: "u_news",
-            text: "Tonight's leak is now a full public timeline event.",
-            createdAt: new Date("2026-04-10T21:28:00Z").getTime(),
-            viewCount: 210000,
-            shareCount: 3200,
-            bookmarkCount: 9200,
-          },
-        ],
-      }, { version: 2 })
+      .snapshot(
+        "app_x",
+        "phone_right",
+        {
+          schemaVersion: 2,
+          currentUserId: "u_me",
+          users: [
+            {
+              id: "u_me",
+              name: "Me",
+              handle: "parallelcut",
+              followers: 9200,
+              following: 290,
+              verified: "blue",
+            },
+            {
+              id: "u_news",
+              name: "Newsroom",
+              handle: "newsroom",
+              followers: 110200,
+              following: 91,
+              verified: "gold",
+            },
+          ],
+          tweets: [
+            {
+              id: "tw_parallel",
+              authorId: "u_news",
+              text: "Tonight's leak is now a full public timeline event.",
+              createdAt: new Date("2026-04-10T21:28:00Z").getTime(),
+              viewCount: 210000,
+              shareCount: 3200,
+              bookmarkCount: 9200,
+            },
+          ],
+        },
+        { version: 2 },
+      )
       .whatsapp("phone_left", "dm_left", (wa) => {
         wa.switchTo("dm_left", "1.0s");
         wa.at("2.0s").receive("Riya", "Please tell me you saw X.");
@@ -122,6 +120,5 @@ export default defineEpisode({
           privacy: "private",
           threadId: "parallel",
         });
-      })
-      .build(),
-});
+      }),
+);

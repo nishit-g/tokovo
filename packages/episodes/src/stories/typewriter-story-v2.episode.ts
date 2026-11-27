@@ -1,8 +1,7 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "typewriter-story-v2",
     title: "Typewriter Story V2",
     description:
@@ -12,18 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 170,
     tags: ["story", "typewriter", "letter", "midnight"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 990,
-    apps: ["app_typewriter"],
+    fps: 30,
+    duration: "33s",
   },
-  build: () =>
-    episode("typewriter-story-v2", {
-      fps: 30,
-      duration: "33s",
-      title: "Typewriter Story V2",
-    })
+  (story) =>
+    story
       .background({ type: "solid", color: "#090b10" })
       .device("desk", "canvas", {
         app: "app_typewriter",
@@ -62,6 +55,5 @@ export default defineEpisode({
             mistakes: { rate: 0.02, max: 2 },
           },
         );
-      })
-      .build(),
-});
+      }),
+);

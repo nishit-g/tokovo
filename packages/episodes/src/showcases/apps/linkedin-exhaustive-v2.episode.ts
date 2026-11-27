@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "linkedin-exhaustive-v2",
     title: "LinkedIn Exhaustive V2",
     description:
@@ -12,21 +11,22 @@ export default defineEpisode({
     appId: "app_linkedin",
     visibility: "public",
     sortOrder: 310,
-    tags: ["linkedin", "exhaustive", "feed", "messages", "compose", "notifications"],
-  },
-  config: {
+    tags: [
+      "linkedin",
+      "exhaustive",
+      "feed",
+      "messages",
+      "compose",
+      "notifications",
+    ],
     format: "1080x1920",
-    durationInFrames: 1620,
-    apps: ["app_linkedin"],
+    fps: 30,
+    duration: "54s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T10:40:00Z").getTime();
 
-    return episode("linkedin-exhaustive-v2", {
-      fps: 30,
-      duration: "54s",
-      title: "LinkedIn Exhaustive V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_linkedin",
         os: {
@@ -202,7 +202,6 @@ export default defineEpisode({
           createdAt: baseTs + 42000,
         });
         li.at("39.0s").navigate("feed", { postId: "li_ex_post_4" });
-      })
-      .build();
+      });
   },
-});
+);

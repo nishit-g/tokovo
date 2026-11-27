@@ -1,49 +1,10 @@
 import type { IMessageMessage } from "../types/index.js";
 import { measureBodyText } from "@tokovo/core";
 
-const segmenter = new Intl.Segmenter("en", { granularity: "grapheme" });
-const graphemes = (text: string) => /^[\x20-\x7e]*$/.test(text) ? [...text] : [...segmenter.segment(text)].map((part) => part.segment);
-const wrappedText = new Map<string, string[]>();
+import { wrapBodyText } from "@tokovo/core";
+
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
-
-function textAdvance(text: string, size = 17): number {
-  return measureBodyText(text, size);
-}
-
-/** Headless wrapping shared by the bubble and camera layout. */
-export function wrapMessageText(text: string, width: number, size = 17): string[] {
-  const key = JSON.stringify([text, width, size]);
-  const cached = wrappedText.get(key);
-  if (cached) return cached;
-  // Shape complete runs so kerning and ligatures match the painted line.
-  const advance = (value: string) => textAdvance(value, size);
-  const result = text.split("\n").flatMap((paragraph) => {
-    const lines: string[] = [];
-    let line = "";
-    for (const word of paragraph.split(/(\s+)/u)) {
-      if (line && advance(line + word) > width + 0.5) {
-        lines.push(line.trimEnd());
-        line = "";
-      }
-      if (advance(word) <= width + 0.5) {
-        if (line || !/^\s+$/u.test(word)) line += word;
-        continue;
-      }
-      for (const char of graphemes(word)) {
-        if (line && advance(line + char) > width + 0.5) {
-          lines.push(line);
-          line = "";
-        }
-        if (line || !/\s/u.test(char)) line += char;
-      }
-    }
-    lines.push(line);
-    return lines;
-  });
-  if (wrappedText.size >= 1024) wrappedText.delete(wrappedText.keys().next().value!);
-  wrappedText.set(key, result);
-  return result;
-}
+const textAdvance = (text: string, size = 17) => measureBodyText(text, size);
 
 type Geometry = ReturnType<typeof computeMessageGeometry>;
 const geometries = new WeakMap<IMessageMessage, Map<string, Geometry>>();
@@ -68,7 +29,7 @@ function computeMessageGeometry(
   status = false,
 ) {
   const maxWidth = (viewportWidth - 32) * 0.75;
-  const lines = wrapMessageText(message.text ?? "", maxWidth - 24);
+  const lines = wrapBodyText(message.text ?? "", maxWidth - 24);
   const textWidth = Math.min(
     maxWidth,
     Math.max(42, ...lines.map((line) => Math.ceil(textAdvance(line) + 24))),
@@ -86,8 +47,8 @@ function computeMessageGeometry(
             Math.min(4, message.tapbacks?.length ?? 0) * 32,
           ),
         );
-  const textLines = wrapMessageText(message.text ?? "", width - 24);
-  const replyLines = reply ? wrapMessageText(reply, width - 36, 11).slice(0, 3) : [];
+  const textLines = wrapBodyText(message.text ?? "", width - 24);
+  const replyLines = reply ? wrapBodyText(reply, width - 36, 11).slice(0, 3) : [];
   const attachmentHeights = media.map((attachment) => {
     switch (attachment.kind) {
       case "image":
@@ -157,5 +118,5 @@ export function deliveryStatus(message: IMessageMessage, frame: number) {
 }
 
 export function composerExtraHeight(text: string, width: number) {
-  return (Math.min(4, wrapMessageText(text, Math.max(40, width - 112)).length) - 1) * 22;
+  return (Math.min(4, wrapBodyText(text, Math.max(40, width - 112)).length) - 1) * 22;
 }

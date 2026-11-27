@@ -5,6 +5,7 @@
 export const snapchatSpacing = {
   /** App header height; platform content insets are applied separately. */
   headerHeight: 56,
+  chatHeaderHeight: 72,
   /** Search bar height */
   searchBarHeight: 36,
   /** Chat input bar height */

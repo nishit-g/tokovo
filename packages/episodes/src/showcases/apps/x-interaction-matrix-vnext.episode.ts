@@ -1,10 +1,9 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 
 const baseTime = new Date("2026-07-20T18:30:00.000Z").getTime();
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "x-interaction-matrix-vnext",
     title: "X Interaction Matrix VNext",
     description:
@@ -23,18 +22,12 @@ export default defineEpisode({
       "localization",
       "interactions",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 960,
-    apps: ["app_x"],
+    fps: 30,
+    duration: "32s",
   },
-  build: () =>
-    episode("x-interaction-matrix-vnext", {
-      fps: 30,
-      duration: "32s",
-      title: "X Interaction Matrix VNext",
-    })
+  (story) =>
+    story
       .device("ios_light", "iphone16", {
         app: "app_x",
         appearance: "light",
@@ -297,6 +290,5 @@ export default defineEpisode({
         );
         x.at("25.1s").setComposerStatus("idle");
         x.at("25.3s").navigate("tweet", { tweetId: "ar_new_post" });
-      })
-      .build(),
-});
+      }),
+);

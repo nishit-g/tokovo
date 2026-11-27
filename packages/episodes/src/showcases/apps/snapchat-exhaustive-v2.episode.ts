@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "snapchat-exhaustive-v2",
     title: "Snapchat Exhaustive V2",
     description:
@@ -13,18 +12,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 610,
     tags: ["snapchat", "exhaustive", "inbox", "snap", "group", "typing"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1410,
-    apps: ["app_snapchat"],
+    fps: 30,
+    duration: "47s",
   },
-  build: () =>
-    episode("snapchat-exhaustive-v2", {
-      fps: 30,
-      duration: "47s",
-      title: "Snapchat Exhaustive V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_snapchat",
         os: {
@@ -86,6 +79,5 @@ export default defineEpisode({
         sc.at("28.4s").receive("Bestie", "liar");
         sc.at("30.0s").send("i prefer historian", {});
         sc.at("33.0s").updateStreak(513);
-      })
-      .build(),
-});
+      }),
+);

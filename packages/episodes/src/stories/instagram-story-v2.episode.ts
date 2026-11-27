@@ -1,8 +1,7 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "instagram-story-v2",
     title: "Instagram Story V2",
     description:
@@ -12,20 +11,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 130,
     tags: ["story", "instagram", "creator", "comments", "banter"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1020,
-    apps: ["app_instagram"],
+    fps: 30,
+    duration: "34s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T20:00:00Z").getTime();
 
-    return episode("instagram-story-v2", {
-      fps: 30,
-      duration: "34s",
-      title: "Instagram Story V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_instagram",
         installedApps: ["app_instagram"],
@@ -61,7 +54,8 @@ export default defineEpisode({
             id: "ig_story_post_v2",
             authorId: "ig_story_me",
             imageUrl: "/media/founder-whiteboard.jpg",
-            caption: "How reels are made when your taste is expensive but your process is chaotic.",
+            caption:
+              "How reels are made when your taste is expensive but your process is chaotic.",
             createdAt: baseTs - 60000,
             likeCount: 21200,
             commentCount: 420,
@@ -92,7 +86,6 @@ export default defineEpisode({
           text: "At least it won in high resolution.",
           createdAt: baseTs + 13000,
         });
-      })
-      .build();
+      });
   },
-});
+);

@@ -148,7 +148,7 @@ export function createLinkedInInitialState(): LinkedInState {
     composeDraft: "",
     navigationStack: [],
     lastNavFrame: 0,
-    statusBarTheme: "dark",
+    statusBarTheme: "light",
     themeMode: "light",
   };
 }

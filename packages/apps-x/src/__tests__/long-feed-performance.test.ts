@@ -24,7 +24,9 @@ describe("X VNext long-content projection", () => {
       state.timelineIds.push(tweet.id);
       return tweet;
     });
-    const started = performance.now();
+    // Initialize font shaping before measuring steady-state feed projection.
+    projectXFeed({ state, tweets: tweets.slice(0, 1), width: 393, viewportHeight: 620, scrollY: 0 });
+    const started = process.cpuUsage();
     const projection = projectXFeed({
       state,
       tweets,
@@ -32,7 +34,8 @@ describe("X VNext long-content projection", () => {
       viewportHeight: 620,
       scrollY: 420_000,
     });
-    const elapsed = performance.now() - started;
+    const cpu = process.cpuUsage(started);
+    const elapsed = (cpu.user + cpu.system) / 1000;
     expect(projection.items).toHaveLength(10_000);
     expect(projection.visibleItems.length).toBeLessThan(20);
     expect(elapsed).toBeLessThan(250);
@@ -59,7 +62,7 @@ describe("X VNext long-content projection", () => {
       thread.messageIds.push(id);
       return message;
     });
-    const started = performance.now();
+    const started = process.cpuUsage();
     const projection = projectXThread({
       state,
       threadId: "dm_1",
@@ -67,7 +70,8 @@ describe("X VNext long-content projection", () => {
       width: 393,
       viewportHeight: 650,
     });
-    const elapsed = performance.now() - started;
+    const cpu = process.cpuUsage(started);
+    const elapsed = (cpu.user + cpu.system) / 1000;
     expect(projection.items).toHaveLength(10_000);
     expect(projection.visibleItems.length).toBeLessThan(30);
     expect(elapsed).toBeLessThan(250);
@@ -86,7 +90,7 @@ describe("X VNext long-content projection", () => {
       });
       focus.replyIds.push(id);
     }
-    const started = performance.now();
+    const started = process.cpuUsage();
     const conversation = selectTweetConversation(
       createTestWorld(state),
       "phone",
@@ -99,7 +103,8 @@ describe("X VNext long-content projection", () => {
       viewportHeight: 620,
       scrollY: 600_000,
     });
-    const elapsed = performance.now() - started;
+    const cpu = process.cpuUsage(started);
+    const elapsed = (cpu.user + cpu.system) / 1000;
     expect(projection.items).toHaveLength(10_000);
     expect(projection.visibleItems.length).toBeLessThan(20);
     expect(elapsed).toBeLessThan(250);

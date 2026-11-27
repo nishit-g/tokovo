@@ -17,6 +17,9 @@ describe("render source manifests", () => {
     const manifest = getBundleInputManifest();
     const directories = normalizedDirectories(manifest.directories);
     const files = normalizedDirectories(manifest.files);
+    for (const suffix of ["src", "dist"]) {
+      expect(directories.some((directory) => directory.endsWith(`/packages/composition/${suffix}`))).toBe(true);
+    }
     expect(
       files.some((file) =>
         file.endsWith("/apps/render-service/src/remotion.ts"),
@@ -58,6 +61,9 @@ describe("render source manifests", () => {
     const directories = normalizedDirectories(
       getCameraLayerPainterInputManifest().directories,
     );
+    for (const name of ["composition", "visual-system"]) {
+      expect(directories.some((directory) => directory.endsWith(`/packages/${name}/dist`))).toBe(true);
+    }
     expect(
       directories.some((directory) =>
         directory.endsWith("/packages/renderer/dist"),

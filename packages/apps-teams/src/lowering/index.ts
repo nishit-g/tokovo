@@ -21,12 +21,14 @@ function emitIncomingMessageNotification(
   ctx: NotificationIntentEmitter,
 ): void {
   if (event.type !== "TEAMS_MESSAGE_RECEIVE") return;
+  const snapshot = ctx.appSnapshots?.find(
+    (entry) => entry.appId === TEAMS_APP_ID && entry.deviceId === event.deviceId,
+  )?.snapshot as { currentUserId?: string } | undefined;
+  const selfId = snapshot?.currentUserId ?? TEAMS_SELF_USER_ID;
   const target = event.payload.target;
   const threadId =
-    target.kind === "dm"
-      ? `dm:${target.dmId}`
-      : `${target.channelId}:${target.threadId}`;
-  const isMention = event.payload.mentionedUserIds?.includes(TEAMS_SELF_USER_ID) ?? false;
+    target.kind === "dm" ? `dm:${target.dmId}` : `${target.channelId}:${target.threadId}`;
+  const isMention = event.payload.mentionedUserIds?.includes(selfId) ?? false;
   ctx.emitNotification({
     id: event.payload.messageId,
     deviceId: event.deviceId,
@@ -59,7 +61,7 @@ function emitIncomingMessageNotification(
                 type: "TEAMS_MESSAGE_SEND",
                 payload: {
                   target,
-                  senderId: TEAMS_SELF_USER_ID,
+                  senderId: selfId,
                   messageId: `notification-reply:${event.payload.messageId}`,
                 },
               },

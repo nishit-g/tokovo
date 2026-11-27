@@ -4,7 +4,16 @@ import {
   type RuntimeEvent,
   type WorldState,
 } from "@tokovo/core";
-import type { LinkedInState, LIUser, LIPost, LIComment, LINotification, LIDMThread, LIDMMessage, LIRoute } from "./state.js";
+import type {
+  LinkedInState,
+  LIUser,
+  LIPost,
+  LIComment,
+  LINotification,
+  LIDMThread,
+  LIDMMessage,
+  LIRoute,
+} from "./state.js";
 import type { LIReactionType, LIScreen, LIThemeMode } from "../types/index.js";
 
 function ensureMutableArray<T>(value: T[] | undefined | null): T[] {
@@ -28,11 +37,7 @@ function syncViewMode(state: LinkedInState): void {
 }
 
 function getAppState(draft: WorldState, deviceId: string): LinkedInState {
-  const state = requireAppStateForDevice<LinkedInState>(
-    draft,
-    "app_linkedin",
-    deviceId,
-  );
+  const state = requireAppStateForDevice<LinkedInState>(draft, "app_linkedin", deviceId);
 
   state.users = ensureMutableArray(state.users);
   state.posts = ensureMutableArray(state.posts);
@@ -51,7 +56,6 @@ function getAppState(draft: WorldState, deviceId: string): LinkedInState {
   state.composeDraft ??= "";
   state.navigationStack ??= [];
   state.lastNavFrame ??= 0;
-  state.statusBarTheme ??= "dark";
   state.themeMode ??= "light";
   state.viewMode ??= "FEED";
   state.conversationId ??= undefined;
@@ -90,14 +94,17 @@ function ensureThreadDefaults(payload: Partial<LIDMThread> & { id: string }): LI
     lastMessageId: payload.lastMessageId ?? null,
     lastMessageAt: payload.lastMessageAt ?? null,
     draftText: payload.draftText ?? "",
-    typingParticipantIds: Array.isArray(payload.typingParticipantIds) ? [...payload.typingParticipantIds] : [],
+    typingParticipantIds: Array.isArray(payload.typingParticipantIds)
+      ? [...payload.typingParticipantIds]
+      : [],
   };
 }
 
 function sortThreads(threads: LIDMThread[]): void {
   threads.sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-    if ((a.unreadCount ?? 0) !== (b.unreadCount ?? 0)) return (b.unreadCount ?? 0) - (a.unreadCount ?? 0);
+    if ((a.unreadCount ?? 0) !== (b.unreadCount ?? 0))
+      return (b.unreadCount ?? 0) - (a.unreadCount ?? 0);
     return (b.lastMessageAt ?? 0) - (a.lastMessageAt ?? 0);
   });
 }
@@ -134,7 +141,12 @@ function buildRoute(state: LinkedInState): LIRoute {
 }
 
 function routesEqual(a: LIRoute, b: LIRoute): boolean {
-  return a.screen === b.screen && a.postId === b.postId && a.userId === b.userId && a.threadId === b.threadId;
+  return (
+    a.screen === b.screen &&
+    a.postId === b.postId &&
+    a.userId === b.userId &&
+    a.threadId === b.threadId
+  );
 }
 
 export const linkedInReducer: PluginReducer<"app_linkedin"> = (
@@ -191,14 +203,23 @@ export const linkedInReducer: PluginReducer<"app_linkedin"> = (
       break;
     }
     case "LINKEDIN_REPOST_POST": {
-      const payload = event.payload as { id: string; authorId: string; repostOfId: string; text?: string; createdAt?: number };
-      const post = ensurePostDefaults({
-        id: payload.id,
-        authorId: payload.authorId,
-        text: payload.text ?? "",
-        repostOfId: payload.repostOfId,
-        createdAt: payload.createdAt ?? event.at,
-      }, event.at);
+      const payload = event.payload as {
+        id: string;
+        authorId: string;
+        repostOfId: string;
+        text?: string;
+        createdAt?: number;
+      };
+      const post = ensurePostDefaults(
+        {
+          id: payload.id,
+          authorId: payload.authorId,
+          text: payload.text ?? "",
+          repostOfId: payload.repostOfId,
+          createdAt: payload.createdAt ?? event.at,
+        },
+        event.at,
+      );
       app.posts.push(post);
       app.feed.unshift(post.id);
       break;
@@ -241,9 +262,19 @@ export const linkedInReducer: PluginReducer<"app_linkedin"> = (
       break;
     }
     case "LINKEDIN_SET_SCREEN": {
-      const payload = event.payload as { screen: LIScreen; postId?: string; userId?: string; threadId?: string };
+      const payload = event.payload as {
+        screen: LIScreen;
+        postId?: string;
+        userId?: string;
+        threadId?: string;
+      };
       const current = buildRoute(app);
-      const next: LIRoute = { screen: payload.screen, postId: payload.postId, userId: payload.userId, threadId: payload.threadId };
+      const next: LIRoute = {
+        screen: payload.screen,
+        postId: payload.postId,
+        userId: payload.userId,
+        threadId: payload.threadId,
+      };
       if (!routesEqual(current, next)) app.navigationStack.push(current);
 
       app.currentScreen = payload.screen;
@@ -252,7 +283,10 @@ export const linkedInReducer: PluginReducer<"app_linkedin"> = (
       app.activeThreadId = payload.threadId ?? null;
       app.lastNavFrame = event.at;
       if (payload.screen === "notifications") {
-        app.notifications = app.notifications.map((notification) => ({ ...notification, unread: false }));
+        app.notifications = app.notifications.map((notification) => ({
+          ...notification,
+          unread: false,
+        }));
       }
       if (payload.screen === "thread" && payload.threadId) {
         const thread = app.dmThreads.find((item) => item.id === payload.threadId);
@@ -286,8 +320,8 @@ export const linkedInReducer: PluginReducer<"app_linkedin"> = (
     case "LINKEDIN_SET_ACTIVE_THREAD": {
       const payload = event.payload as { threadId: string };
       app.activeThreadId = payload.threadId;
-       const thread = app.dmThreads.find((item) => item.id === payload.threadId);
-       if (thread && app.currentScreen === "thread") thread.unreadCount = 0;
+      const thread = app.dmThreads.find((item) => item.id === payload.threadId);
+      if (thread && app.currentScreen === "thread") thread.unreadCount = 0;
       syncViewMode(app);
       break;
     }
@@ -363,4 +397,5 @@ export const linkedInReducer: PluginReducer<"app_linkedin"> = (
     default:
       break;
   }
+  app.statusBarTheme = app.themeMode === "dark" ? "dark" : "light";
 };

@@ -1,12 +1,12 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 import { theApologyTemplateWentLiveCamera } from "./the-apology-template-went-live.camera.js";
 
 const baseTime = new Date("2026-07-23T22:10:00.000Z").getTime();
-const publicReply = "For legal reasons, that bracket was director's commentary.";
+const publicReply =
+  "For legal reasons, that bracket was director's commentary.";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "the-apology-template-went-live",
     title: "The Apology Template Went Live",
     description:
@@ -26,18 +26,12 @@ export default defineEpisode({
       "keyboard",
       "notifications",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1260,
-    apps: ["app_whatsapp", "app_x", "app_instagram"],
+    fps: 30,
+    duration: "42s",
   },
-  build: () =>
-    episode("the-apology-template-went-live", {
-      fps: 30,
-      duration: "42s",
-      title: "The Apology Template Went Live",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -393,6 +387,5 @@ export default defineEpisode({
           fadeIn: "1.2s",
           fadeOut: "2.2s",
         });
-      })
-      .build(),
-});
+      }),
+);

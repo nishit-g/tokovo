@@ -69,14 +69,20 @@ export class MiddlewareRegistryClass {
       if (index < this.middlewares.length) {
         const current = this.middlewares[index];
         index++;
+        let advanced = false;
+        const next = (): void => {
+          if (advanced) throw new Error(`Middleware ${current.name} called next more than once`);
+          advanced = true;
+          executeNext();
+        };
         try {
-          current.middleware(event, draft, ctx, executeNext);
+          current.middleware(event, draft, ctx, next);
         } catch (error) {
           log.error(`Middleware ${current.name} failed`, error);
           if (ctx.mode === "render" && !ctx.gracefulDegradation) {
             throw error;
           }
-          executeNext();
+          if (!advanced) next();
         }
       } else {
         coreHandler();

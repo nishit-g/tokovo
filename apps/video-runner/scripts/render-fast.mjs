@@ -1,3 +1,4 @@
+import { assertHealthyRender } from "@tokovo/core";
 /* eslint-disable no-console */
 import fs from "node:fs";
 import os from "node:os";
@@ -5,7 +6,10 @@ import path from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { bundle } from "@remotion/bundler";
-import { renderMedia, selectComposition } from "@remotion/renderer";
+import {
+  renderMedia as renderMediaUnchecked,
+  selectComposition as selectCompositionUnchecked,
+} from "@remotion/renderer";
 
 /**
  * Fast local renderer wrapper.
@@ -18,6 +22,27 @@ import { renderMedia, selectComposition } from "@remotion/renderer";
  * - It is tuned for speed on a MacBook (GPU + concurrency).
  * - For final exports, use a quality profile.
  */
+
+const renderMedia = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    renderMediaUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
+const selectComposition = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    selectCompositionUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(scriptDir, "..");

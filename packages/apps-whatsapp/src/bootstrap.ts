@@ -1,3 +1,4 @@
+import { appendChat, type ChatSetup } from "@tokovo/core";
 import {
   expectArray,
   expectObjectRecord,
@@ -95,11 +96,7 @@ const AUTHORED_SYSTEM_MESSAGE_TYPES = [
   "pinned_message",
 ] as const;
 
-function expectFiniteNumber(
-  value: unknown,
-  path: string,
-  errors: string[],
-): number | null {
+function expectFiniteNumber(value: unknown, path: string, errors: string[]): number | null {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     errors.push(`${path} must be a finite number`);
     return null;
@@ -107,39 +104,23 @@ function expectFiniteNumber(
   return value;
 }
 
-function validateFileSize(
-  value: unknown,
-  path: string,
-  errors: string[],
-): void {
+function validateFileSize(value: unknown, path: string, errors: string[]): void {
   if (typeof value === "string" && value.trim().length > 0) return;
   if (typeof value === "number" && Number.isFinite(value) && value >= 0) return;
   errors.push(`${path} must be a non-empty string or non-negative byte count`);
 }
 
-function validatePollOptions(
-  value: unknown,
-  path: string,
-  errors: string[],
-): void {
+function validatePollOptions(value: unknown, path: string, errors: string[]): void {
   const options = expectArray(value, path, errors);
   if (!options) return;
   if (options.length < 2) {
     errors.push(`${path} must contain at least two options`);
   }
   options.forEach((optionValue, index) => {
-    const option = expectObjectRecord(
-      optionValue,
-      `${path}[${index}]`,
-      errors,
-    );
+    const option = expectObjectRecord(optionValue, `${path}[${index}]`, errors);
     if (!option) return;
     expectString(option.text, `${path}[${index}].text`, errors);
-    const votes = expectOptionalNumber(
-      option.votes,
-      `${path}[${index}].votes`,
-      errors,
-    );
+    const votes = expectOptionalNumber(option.votes, `${path}[${index}].votes`, errors);
     if (votes !== undefined && (!Number.isFinite(votes) || votes < 0)) {
       errors.push(`${path}[${index}].votes must be a non-negative number`);
     }
@@ -178,22 +159,13 @@ function validateMessagePayload(
       validatePollOptions(message.options, `${path}.options`, errors);
       break;
     case "system":
-      expectOneOf(
-        message.systemType,
-        AUTHORED_SYSTEM_MESSAGE_TYPES,
-        `${path}.systemType`,
-        errors,
-      );
+      expectOneOf(message.systemType, AUTHORED_SYSTEM_MESSAGE_TYPES, `${path}.systemType`, errors);
       break;
     case "gif":
       expectOptionalString(message.gifUrl, `${path}.gifUrl`, errors);
       break;
     case "link": {
-      const preview = expectObjectRecord(
-        message.linkPreview,
-        `${path}.linkPreview`,
-        errors,
-      );
+      const preview = expectObjectRecord(message.linkPreview, `${path}.linkPreview`, errors);
       if (preview) {
         expectString(preview.url, `${path}.linkPreview.url`, errors);
       }
@@ -204,12 +176,7 @@ function validateMessagePayload(
       break;
     case "call":
     case "call_missed":
-      expectOneOf(
-        message.callType,
-        ["voice", "video"] as const,
-        `${path}.callType`,
-        errors,
-      );
+      expectOneOf(message.callType, ["voice", "video"] as const, `${path}.callType`, errors);
       break;
     case "document":
       expectString(message.fileName, `${path}.fileName`, errors);
@@ -230,11 +197,7 @@ function validateMessagePayload(
       break;
     }
     case "deleted":
-      expectOptionalBoolean(
-        message.deletedForEveryone,
-        `${path}.deletedForEveryone`,
-        errors,
-      );
+      expectOptionalBoolean(message.deletedForEveryone, `${path}.deletedForEveryone`, errors);
       break;
     case "screenshot_alert":
       expectOptionalString(message.text, `${path}.text`, errors);
@@ -251,40 +214,27 @@ function validateWhatsAppSnapshot(
     return { errors };
   }
 
-  const conversations = expectArray(
-    root.conversations,
-    "snapshot.conversations",
-    errors,
-  );
+  const conversations = expectArray(root.conversations, "snapshot.conversations", errors);
   if (!conversations) {
     return { errors };
   }
 
   if (root.locale !== undefined) {
-    expectOneOf(
-      root.locale,
-      ["en-US", "ar"] as const,
-      "snapshot.locale",
-      errors,
-    );
+    expectOneOf(root.locale, ["en-US", "ar"] as const, "snapshot.locale", errors);
   }
 
   const seenConversationIds = new Set<string>();
 
   conversations.forEach((value, index) => {
-    const conversation = expectObjectRecord(
-      value,
-      `snapshot.conversations[${index}]`,
-      errors,
-    );
+    const conversation = expectObjectRecord(value, `snapshot.conversations[${index}]`, errors);
     if (!conversation) return;
-    expectOptionalBoolean(conversation.isFavorite, `snapshot.conversations[${index}].isFavorite`, errors);
-
-    const id = expectString(
-      conversation.id,
-      `snapshot.conversations[${index}].id`,
+    expectOptionalBoolean(
+      conversation.isFavorite,
+      `snapshot.conversations[${index}].isFavorite`,
       errors,
     );
+
+    const id = expectString(conversation.id, `snapshot.conversations[${index}].id`, errors);
     if (id) {
       if (seenConversationIds.has(id)) {
         errors.push(`snapshot.conversations[${index}].id duplicates "${id}"`);
@@ -292,16 +242,8 @@ function validateWhatsAppSnapshot(
       seenConversationIds.add(id);
     }
 
-    expectOptionalString(
-      conversation.name,
-      `snapshot.conversations[${index}].name`,
-      errors,
-    );
-    expectOptionalString(
-      conversation.avatar,
-      `snapshot.conversations[${index}].avatar`,
-      errors,
-    );
+    expectOptionalString(conversation.name, `snapshot.conversations[${index}].name`, errors);
+    expectOptionalString(conversation.avatar, `snapshot.conversations[${index}].avatar`, errors);
     if (conversation.messages !== null && conversation.messages !== undefined) {
       const messages = expectArray(
         conversation.messages,
@@ -334,8 +276,7 @@ function validateWhatsAppSnapshot(
           `snapshot.conversations[${index}].messages[${messageIndex}].from`,
           errors,
         );
-        const messagePath =
-          `snapshot.conversations[${index}].messages[${messageIndex}]`;
+        const messagePath = `snapshot.conversations[${index}].messages[${messageIndex}]`;
         validateMessagePayload(message, messagePath, errors);
         if ("isPlaying" in message || "playProgress" in message) {
           errors.push(
@@ -361,17 +302,9 @@ function validateWhatsAppSnapshot(
               `snapshot.conversations[${index}].messages[${messageIndex}].media.playbackState`,
               errors,
             );
-            for (const field of [
-              "transferProgress",
-              "playbackProgress",
-            ] as const) {
+            for (const field of ["transferProgress", "playbackProgress"] as const) {
               const value = media[field];
-              if (
-                typeof value !== "number" ||
-                !Number.isFinite(value) ||
-                value < 0 ||
-                value > 1
-              ) {
+              if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 1) {
                 errors.push(
                   `snapshot.conversations[${index}].messages[${messageIndex}].media.${field} must be a number from 0 to 1`,
                 );
@@ -391,18 +324,10 @@ function validateWhatsAppSnapshot(
     const values = expectArray(root[key], `snapshot.${key}`, errors);
     const seenIds = new Set<string>();
     values?.forEach((value, index) => {
-      const entity = expectObjectRecord(
-        value,
-        `snapshot.${key}[${index}]`,
-        errors,
-      );
+      const entity = expectObjectRecord(value, `snapshot.${key}[${index}]`, errors);
       if (!entity) return;
       for (const field of requiredStrings) {
-        expectString(
-          entity[field],
-          `snapshot.${key}[${index}].${field}`,
-          errors,
-        );
+        expectString(entity[field], `snapshot.${key}[${index}].${field}`, errors);
       }
       const id = typeof entity.id === "string" ? entity.id : undefined;
       if (id && seenIds.has(id)) {
@@ -437,11 +362,7 @@ function validateWhatsAppSnapshot(
       expectString(media.src, `${path}.media.src`, errors);
     } else if (mediaType === "video") {
       expectString(media.src, `${path}.media.src`, errors);
-      const duration = expectFiniteNumber(
-        media.duration,
-        `${path}.media.duration`,
-        errors,
-      );
+      const duration = expectFiniteNumber(media.duration, `${path}.media.duration`, errors);
       if (duration !== null && duration <= 0) {
         errors.push(`${path}.media.duration must be greater than zero`);
       }
@@ -454,28 +375,16 @@ function validateWhatsAppSnapshot(
     const channel = expectObjectRecord(value, path, errors);
     if (!channel) return;
     expectOptionalBoolean(channel.followed, `${path}.followed`, errors);
-    const unreadCount = expectOptionalNumber(
-      channel.unreadCount,
-      `${path}.unreadCount`,
-      errors,
-    );
+    const unreadCount = expectOptionalNumber(channel.unreadCount, `${path}.unreadCount`, errors);
     if (unreadCount !== undefined && (!Number.isInteger(unreadCount) || unreadCount < 0)) {
       errors.push(`${path}.unreadCount must be a non-negative integer`);
     }
     if (channel.latestUpdate !== undefined) {
-      const update = expectObjectRecord(
-        channel.latestUpdate,
-        `${path}.latestUpdate`,
-        errors,
-      );
+      const update = expectObjectRecord(channel.latestUpdate, `${path}.latestUpdate`, errors);
       if (update) {
         expectString(update.id, `${path}.latestUpdate.id`, errors);
         expectString(update.text, `${path}.latestUpdate.text`, errors);
-        expectFiniteNumber(
-          update.postedAt,
-          `${path}.latestUpdate.postedAt`,
-          errors,
-        );
+        expectFiniteNumber(update.postedAt, `${path}.latestUpdate.postedAt`, errors);
       }
     }
   });
@@ -491,12 +400,7 @@ function validateWhatsAppSnapshot(
       `${path}.direction`,
       errors,
     );
-    expectOneOf(
-      call.mode,
-      ["voice", "video"] as const,
-      `${path}.mode`,
-      errors,
-    );
+    expectOneOf(call.mode, ["voice", "video"] as const, `${path}.mode`, errors);
     expectFiniteNumber(call.startedAt, `${path}.startedAt`, errors);
   });
 
@@ -511,11 +415,7 @@ function validateWhatsAppSnapshot(
       errors,
     );
     groupIds?.forEach((groupId, groupIndex) => {
-      expectString(
-        groupId,
-        `${path}.groupConversationIds[${groupIndex}]`,
-        errors,
-      );
+      expectString(groupId, `${path}.groupConversationIds[${groupIndex}]`, errors);
     });
   });
 
@@ -532,11 +432,7 @@ function validateWhatsAppInitialView(
   }
 
   expectOneOf(view.screen, WHATSAPP_SCREENS, "initialView.screen", errors);
-  expectOptionalString(
-    view.conversationId,
-    "initialView.conversationId",
-    errors,
-  );
+  expectOptionalString(view.conversationId, "initialView.conversationId", errors);
   if (view.chatFilter !== undefined) {
     expectOneOf(
       view.chatFilter,
@@ -550,13 +446,7 @@ function validateWhatsAppInitialView(
 }
 
 function messageSortValue(message: WhatsAppMessage, index: number): number {
-  return (
-    message.timestampMs ??
-    message.readAt ??
-    message.deliveredAt ??
-    message.at ??
-    index
-  );
+  return message.timestampMs ?? message.readAt ?? message.deliveredAt ?? message.at ?? index;
 }
 
 function hydrateConversation(
@@ -571,11 +461,7 @@ function hydrateConversation(
       }),
       index,
     }))
-    .sort(
-      (a, b) =>
-        messageSortValue(a.message, a.index) -
-        messageSortValue(b.message, b.index),
-    )
+    .sort((a, b) => messageSortValue(a.message, a.index) - messageSortValue(b.message, b.index))
     .map((entry) => entry.message);
   let lastMessageAt = 0;
 
@@ -609,9 +495,7 @@ export const whatsappBootstrap: PluginBootstrapContract<"app_whatsapp"> = {
   },
   validate(context): PluginBootstrapValidationResult {
     const snapshot = context.snapshot?.snapshot as WhatsAppSnapshot | undefined;
-    const initialView = context.initialView?.view as
-      | WhatsAppInitialView
-      | undefined;
+    const initialView = context.initialView?.view as WhatsAppInitialView | undefined;
     if (!snapshot) return {};
     const seen = new Set<string>();
     const errors: string[] = [];
@@ -659,9 +543,7 @@ export const whatsappBootstrap: PluginBootstrapContract<"app_whatsapp"> = {
   },
   hydrate(context): WhatsAppState {
     const snapshot = context.snapshot?.snapshot as WhatsAppSnapshot | undefined;
-    const initialView = context.initialView?.view as
-      | WhatsAppInitialView
-      | undefined;
+    const initialView = context.initialView?.view as WhatsAppInitialView | undefined;
     const baseState = {
       ...(context.baseState as WhatsAppState),
     };
@@ -688,9 +570,7 @@ export const whatsappBootstrap: PluginBootstrapContract<"app_whatsapp"> = {
     }));
     baseState.channels = (snapshot?.channels ?? []).map((channel) => ({
       ...channel,
-      latestUpdate: channel.latestUpdate
-        ? { ...channel.latestUpdate }
-        : undefined,
+      latestUpdate: channel.latestUpdate ? { ...channel.latestUpdate } : undefined,
     }));
     baseState.callLog = (snapshot?.callLog ?? []).map((entry) => ({
       ...entry,
@@ -699,9 +579,7 @@ export const whatsappBootstrap: PluginBootstrapContract<"app_whatsapp"> = {
       ...community,
       groupConversationIds: [...community.groupConversationIds],
     }));
-    baseState.profile = snapshot?.profile
-      ? { ...snapshot.profile }
-      : baseState.profile;
+    baseState.profile = snapshot?.profile ? { ...snapshot.profile } : baseState.profile;
     baseState.settings = {
       ...(baseState.settings ?? {}),
       ...(snapshot?.settings ?? {}),
@@ -725,3 +603,21 @@ export const whatsappBootstrap: PluginBootstrapContract<"app_whatsapp"> = {
     return baseState;
   },
 };
+
+export function createWhatsAppChat(
+  snapshot: WhatsAppSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: WhatsAppSnapshot; view: WhatsAppInitialView } {
+  const conversations = appendChat(snapshot?.conversations, {
+    id: input.id,
+    name: input.title,
+    avatar: input.others.length === 1 ? (input.others[0].avatar ?? "") : "",
+    type: input.others.length > 1 ? ("group" as const) : ("dm" as const),
+    members: [input.self, ...input.others],
+    unreadCount: 0,
+  });
+  return {
+    snapshot: { ...snapshot, conversations },
+    view: { screen: "chat", conversationId: input.id },
+  };
+}

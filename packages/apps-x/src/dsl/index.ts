@@ -1,5 +1,5 @@
 import { parseTimeToFrames } from "@tokovo/dsl";
-import type { InputCadenceIR, InputDirectionIR, InputKeyboardIR, InputSourceIR } from "@tokovo/ir";
+import type { StructuredTextInputOptions } from "@tokovo/ir";
 import { xInputFields } from "../input-fields.js";
 import type {
   ProfileTab,
@@ -69,23 +69,7 @@ type ThreadInput = {
   pinned?: boolean;
 };
 
-export interface XTextInputOptions {
-  duration?: string | number;
-  style?: InputCadenceIR["style"];
-  id?: string;
-  locale?: string;
-  direction?: InputDirectionIR;
-  source?: InputSourceIR;
-  seed?: string | number;
-  cadence?: InputCadenceIR;
-  keyboard?: InputKeyboardIR;
-  correction?: {
-    typed: string;
-    replace: string;
-    with: string;
-    pauseFrames?: number;
-  };
-}
+export type XTextInputOptions = StructuredTextInputOptions;
 
 export interface XInputIntent {
   deviceId: string;
@@ -499,7 +483,7 @@ export class XTrackBuilder {
   ) {}
 
   at(time: string | number): XPointBuilder {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new XPointBuilder(
       frame,
       this._deviceId,

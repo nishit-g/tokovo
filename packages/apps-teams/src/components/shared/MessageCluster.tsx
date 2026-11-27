@@ -10,10 +10,12 @@ import {
   reactionChipStyle,
   replyPreviewStyle,
 } from "../../styles.js";
+import type { teamsMessageGeometry } from "../../layout/message.js";
 import { Avatar } from "./Avatar.js";
 import { CheckIcon, DoubleCheckIcon } from "./Icons.js";
 
 export const MessageCluster: React.FC<{
+  geometry: ReturnType<typeof teamsMessageGeometry>;
   senderName: string;
   text: string;
   timeLabel: string;
@@ -25,8 +27,8 @@ export const MessageCluster: React.FC<{
   deliveryState?: "sending" | "sent" | "delivered" | "read";
   showReactionRail?: boolean;
 }> = ({
+  geometry,
   senderName,
-  text,
   timeLabel,
   isMine,
   showAvatar,
@@ -44,22 +46,61 @@ export const MessageCluster: React.FC<{
     : [{ emoji: "👏", count: 1, active: true }];
 
   return (
-    <div style={messageClusterWrapStyle(isMine)}>
-      <div style={messageCardStyle(isMine)}>
+    <div
+      style={{
+        ...messageClusterWrapStyle(isMine),
+        flexDirection: "column",
+        height: geometry.height + geometry.reactionHeight,
+      }}
+    >
+      <div style={{ ...messageCardStyle(isMine), width: "100%", maxWidth: "100%" }}>
         {showAvatar ? (
-          <Avatar name={senderName} size={28} presence={presence} tone={isMine ? "brand" : "neutral"} />
+          <Avatar
+            name={senderName}
+            size={28}
+            presence={presence}
+            tone={isMine ? "brand" : "neutral"}
+          />
         ) : (
           <div style={{ width: 28 }} />
         )}
-        <div style={bubbleStyle(isMine, clusterPosition)}>
-          {!isMine ? <div style={bubbleSenderStyle(isMine)}>{senderName}</div> : null}
-          {replyPreview ? (
-            <div style={replyPreviewStyle(isMine)}>{replyPreview}</div>
+        <div
+          data-teams-bubble
+          style={{
+            ...bubbleStyle(isMine, clusterPosition),
+            boxSizing: "border-box",
+            flexShrink: 0,
+            width: geometry.width,
+            height: geometry.height,
+            overflow: "hidden",
+          }}
+        >
+          {!isMine ? (
+            <div
+              style={{
+                ...bubbleSenderStyle(isMine),
+                lineHeight: "16px",
+                height: 16,
+                overflow: "hidden",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {senderName}
+            </div>
           ) : null}
-          <div style={bubbleTextStyle(isMine)}>{text}</div>
+          {replyPreview ? (
+            <div style={{ ...replyPreviewStyle(isMine), whiteSpace: "pre" }}>
+              {geometry.replyLines.join("\n")}
+            </div>
+          ) : null}
+          <div style={{ ...bubbleTextStyle(isMine), whiteSpace: "pre" }}>
+            {geometry.textLines.join("\n")}
+          </div>
           <div
             style={{
               ...bubbleMetaStyle(isMine),
+              height: 14,
+              lineHeight: "14px",
               display: "flex",
               justifyContent: isMine ? "flex-end" : "flex-start",
               gap: 6,
@@ -67,12 +108,20 @@ export const MessageCluster: React.FC<{
             }}
           >
             <span>{timeLabel}</span>
-            {deliveryState === "read" ? <DoubleCheckIcon size={12} color="rgba(249,251,255,0.9)" /> : null}
+            {deliveryState === "read" ? (
+              <DoubleCheckIcon size={12} color="rgba(249,251,255,0.9)" />
+            ) : null}
             {deliveryState === "delivered" ? (
-              <DoubleCheckIcon size={12} color={isMine ? "rgba(249,251,255,0.78)" : "var(--teams-text-muted)"} />
+              <DoubleCheckIcon
+                size={12}
+                color={isMine ? "rgba(249,251,255,0.78)" : "var(--teams-text-muted)"}
+              />
             ) : null}
             {deliveryState === "sent" ? (
-              <CheckIcon size={12} color={isMine ? "rgba(249,251,255,0.78)" : "var(--teams-text-muted)"} />
+              <CheckIcon
+                size={12}
+                color={isMine ? "rgba(249,251,255,0.78)" : "var(--teams-text-muted)"}
+              />
             ) : null}
           </div>
         </div>

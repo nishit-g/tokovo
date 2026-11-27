@@ -222,6 +222,8 @@ export function chatInputBarStyle(): CSSProperties {
     flexDirection: "row",
     alignItems: "center",
     height: snapchatSpacing.inputHeight,
+    flexShrink: 0,
+    boxSizing: "border-box",
     paddingLeft: 12,
     paddingRight: 12,
     gap: 8,
@@ -311,6 +313,10 @@ export function bottomNavItemStyle(active: boolean): CSSProperties {
 
 export function chatHeaderCenteredStyle(): CSSProperties {
   return {
+    height: snapchatSpacing.chatHeaderHeight,
+    flexShrink: 0,
+    boxSizing: "border-box",
+    lineHeight: "18px",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",

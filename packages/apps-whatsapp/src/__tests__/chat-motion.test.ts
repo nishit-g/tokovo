@@ -72,13 +72,14 @@ describe("WhatsApp deterministic long threads", () => {
   it("keeps the same camera and UI slot above both composer and keyboard", () => {
     for (const bottom of [34, 35, 70, 170, 336]) for (const photo of [false, true]) {
       const layout = compute(90, bottom, photo);
-      const last = layout.messageLayouts.m29.rect!;
-      expect(last).toEqual(layout.semantic!.regions.m29.rect);
+      const last = layout.messageLayouts.m29.rect;
+      if (!last || !layout.semantic) throw new Error("Expected message and semantic geometry");
+      expect(last).toEqual(layout.semantic.regions.m29.rect);
       expect(last.y + last.height).toBeLessThanOrEqual(
-        layout.semantic!.regions.input_area.rect.y - 20,
+        layout.semantic.regions.input_area.rect.y - 20,
       );
-      const thread = layout.semantic!.regions.thread.rect;
-      expect(thread.y + thread.height).toBe(layout.semantic!.regions.input_area.rect.y);
+      const thread = layout.semantic.regions.thread.rect;
+      expect(thread.y + thread.height).toBe(layout.semantic.regions.input_area.rect.y);
       expect(layout.scrollY).toBeGreaterThan(0);
     }
     expect(compute(63)).toEqual(compute(63));

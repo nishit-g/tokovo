@@ -1,8 +1,7 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "linkedin-story-v2",
     title: "LinkedIn Story V2",
     description:
@@ -12,20 +11,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 120,
     tags: ["story", "linkedin", "recruiting", "messages", "work"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1080,
-    apps: ["app_linkedin"],
+    fps: 30,
+    duration: "36s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T08:40:00Z").getTime();
 
-    return episode("linkedin-story-v2", {
-      fps: 30,
-      duration: "36s",
-      title: "LinkedIn Story V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_linkedin",
         os: {
@@ -94,7 +87,6 @@ export default defineEpisode({
           text: "So you want judgment, not just output.",
           createdAt: baseTs + 18000,
         });
-      })
-      .build();
+      });
   },
-});
+);

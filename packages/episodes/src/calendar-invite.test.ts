@@ -49,9 +49,7 @@ describe("The Calendar Invite", () => {
           event.payload.variant === "performer",
       ),
     ).toHaveLength(7);
-    expect(prepared.cinematics?.storySignature).toBe(
-      prepared.eventSignature,
-    );
+    expect(prepared.cinematics?.storySignature).toMatch(/^[a-f0-9]{16}$/);
     expect(
       prepared.cinematics?.cameraPrograms[0]?.coverageByOutput[
         "portrait-main"

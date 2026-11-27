@@ -1,3 +1,4 @@
+import { appendChat, mergeChatUsers, assertChatAccount, type ChatSetup } from "@tokovo/core";
 import {
   expectArray,
   expectObjectRecord,
@@ -7,10 +8,7 @@ import {
   expectOptionalString,
   expectString,
 } from "@tokovo/core";
-import type {
-  PluginBootstrapContract,
-  PluginBootstrapValidationResult,
-} from "@tokovo/core";
+import type { PluginBootstrapContract, PluginBootstrapValidationResult } from "@tokovo/core";
 import type {
   InstagramComposerDraftPayload,
   InstagramProfileTab,
@@ -119,19 +117,9 @@ const INSTAGRAM_SCREENS: readonly InstagramScreen[] = [
 ];
 
 const INSTAGRAM_PROFILE_TABS: readonly InstagramProfileTab[] = ["posts", "tagged"];
-const INSTAGRAM_THEME_MODES: readonly InstagramThemeMode[] = [
-  "light",
-  "dark",
-  "storybook",
-];
+const INSTAGRAM_THEME_MODES: readonly InstagramThemeMode[] = ["light", "dark", "storybook"];
 const INSTAGRAM_POST_ASPECTS = ["square", "portrait", "landscape"] as const;
-const INSTAGRAM_NOTIFICATION_TYPES = [
-  "like",
-  "comment",
-  "follow",
-  "dm",
-  "story_reply",
-] as const;
+const INSTAGRAM_NOTIFICATION_TYPES = ["like", "comment", "follow", "dm", "story_reply"] as const;
 
 function validateInstagramSnapshotValue(value: unknown): ValidationResult {
   const errors: string[] = [];
@@ -148,9 +136,10 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
   const messageIds = new Set<string>();
   const notificationIds = new Set<string>();
 
-  const users = snapshot.users === null || snapshot.users === undefined
-    ? undefined
-    : expectArray(snapshot.users, "snapshot.users", errors);
+  const users =
+    snapshot.users === null || snapshot.users === undefined
+      ? undefined
+      : expectArray(snapshot.users, "snapshot.users", errors);
   users?.forEach((value, index) => {
     const user = expectObjectRecord(value, `snapshot.users[${index}]`, errors);
     if (!user) return;
@@ -168,9 +157,10 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     }
   });
 
-  const follows = snapshot.follows === null || snapshot.follows === undefined
-    ? undefined
-    : expectArray(snapshot.follows, "snapshot.follows", errors);
+  const follows =
+    snapshot.follows === null || snapshot.follows === undefined
+      ? undefined
+      : expectArray(snapshot.follows, "snapshot.follows", errors);
   follows?.forEach((value, index) => {
     const follow = expectObjectRecord(value, `snapshot.follows[${index}]`, errors);
     if (!follow) return;
@@ -188,22 +178,21 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
       errors.push(`snapshot.follows[${index}].followerId references unknown user "${followerId}"`);
     }
     if (followingId && userIds.size > 0 && !userIds.has(followingId)) {
-      errors.push(`snapshot.follows[${index}].followingId references unknown user "${followingId}"`);
+      errors.push(
+        `snapshot.follows[${index}].followingId references unknown user "${followingId}"`,
+      );
     }
   });
 
-  const posts = snapshot.posts === null || snapshot.posts === undefined
-    ? undefined
-    : expectArray(snapshot.posts, "snapshot.posts", errors);
+  const posts =
+    snapshot.posts === null || snapshot.posts === undefined
+      ? undefined
+      : expectArray(snapshot.posts, "snapshot.posts", errors);
   posts?.forEach((value, index) => {
     const post = expectObjectRecord(value, `snapshot.posts[${index}]`, errors);
     if (!post) return;
     const id = expectString(post.id, `snapshot.posts[${index}].id`, errors);
-    const authorId = expectString(
-      post.authorId,
-      `snapshot.posts[${index}].authorId`,
-      errors,
-    );
+    const authorId = expectString(post.authorId, `snapshot.posts[${index}].authorId`, errors);
     expectString(post.imageUrl, `snapshot.posts[${index}].imageUrl`, errors);
     if (typeof post.caption !== "string") {
       errors.push(`snapshot.posts[${index}].caption must be a string`);
@@ -213,12 +202,7 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     expectOptionalNumber(post.likeCount, `snapshot.posts[${index}].likeCount`, errors);
     expectOptionalNumber(post.commentCount, `snapshot.posts[${index}].commentCount`, errors);
     if (post.aspect !== null && post.aspect !== undefined) {
-      expectOneOf(
-        post.aspect,
-        INSTAGRAM_POST_ASPECTS,
-        `snapshot.posts[${index}].aspect`,
-        errors,
-      );
+      expectOneOf(post.aspect, INSTAGRAM_POST_ASPECTS, `snapshot.posts[${index}].aspect`, errors);
     }
     if (id) {
       if (postIds.has(id)) errors.push(`snapshot.posts[${index}].id duplicates "${id}"`);
@@ -229,19 +213,16 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     }
   });
 
-  const comments = snapshot.comments === null || snapshot.comments === undefined
-    ? undefined
-    : expectArray(snapshot.comments, "snapshot.comments", errors);
+  const comments =
+    snapshot.comments === null || snapshot.comments === undefined
+      ? undefined
+      : expectArray(snapshot.comments, "snapshot.comments", errors);
   comments?.forEach((value, index) => {
     const comment = expectObjectRecord(value, `snapshot.comments[${index}]`, errors);
     if (!comment) return;
     expectString(comment.id, `snapshot.comments[${index}].id`, errors);
     const postId = expectString(comment.postId, `snapshot.comments[${index}].postId`, errors);
-    const authorId = expectString(
-      comment.authorId,
-      `snapshot.comments[${index}].authorId`,
-      errors,
-    );
+    const authorId = expectString(comment.authorId, `snapshot.comments[${index}].authorId`, errors);
     if (typeof comment.text !== "string") {
       errors.push(`snapshot.comments[${index}].text must be a string`);
     }
@@ -254,9 +235,10 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     }
   });
 
-  const storySets = snapshot.storySets === null || snapshot.storySets === undefined
-    ? undefined
-    : expectArray(snapshot.storySets, "snapshot.storySets", errors);
+  const storySets =
+    snapshot.storySets === null || snapshot.storySets === undefined
+      ? undefined
+      : expectArray(snapshot.storySets, "snapshot.storySets", errors);
   storySets?.forEach((value, index) => {
     const storySet = expectObjectRecord(value, `snapshot.storySets[${index}]`, errors);
     if (!storySet) return;
@@ -312,9 +294,7 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
       );
       if (itemId) {
         if (storyIds.has(itemId)) {
-          errors.push(
-            `snapshot.storySets[${index}].items[${itemIndex}].id duplicates "${itemId}"`,
-          );
+          errors.push(`snapshot.storySets[${index}].items[${itemIndex}].id duplicates "${itemId}"`);
         }
         storyIds.add(itemId);
       }
@@ -326,9 +306,10 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     });
   });
 
-  const threads = snapshot.threads === null || snapshot.threads === undefined
-    ? undefined
-    : expectArray(snapshot.threads, "snapshot.threads", errors);
+  const threads =
+    snapshot.threads === null || snapshot.threads === undefined
+      ? undefined
+      : expectArray(snapshot.threads, "snapshot.threads", errors);
   threads?.forEach((value, index) => {
     const thread = expectObjectRecord(value, `snapshot.threads[${index}]`, errors);
     if (!thread) return;
@@ -359,9 +340,10 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     }
   });
 
-  const messages = snapshot.messages === null || snapshot.messages === undefined
-    ? undefined
-    : expectArray(snapshot.messages, "snapshot.messages", errors);
+  const messages =
+    snapshot.messages === null || snapshot.messages === undefined
+      ? undefined
+      : expectArray(snapshot.messages, "snapshot.messages", errors);
   messages?.forEach((value, index) => {
     const message = expectObjectRecord(value, `snapshot.messages[${index}]`, errors);
     if (!message) return;
@@ -383,20 +365,23 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
     if (senderId && userIds.size > 0 && !userIds.has(senderId)) {
       errors.push(`snapshot.messages[${index}].senderId references unknown user "${senderId}"`);
     }
-    if (typeof message.storyId === "string" && storyIds.size > 0 && !storyIds.has(message.storyId)) {
-      errors.push(`snapshot.messages[${index}].storyId references unknown story "${message.storyId}"`);
+    if (
+      typeof message.storyId === "string" &&
+      storyIds.size > 0 &&
+      !storyIds.has(message.storyId)
+    ) {
+      errors.push(
+        `snapshot.messages[${index}].storyId references unknown story "${message.storyId}"`,
+      );
     }
   });
 
-  const notifications = snapshot.notifications === null || snapshot.notifications === undefined
-    ? undefined
-    : expectArray(snapshot.notifications, "snapshot.notifications", errors);
+  const notifications =
+    snapshot.notifications === null || snapshot.notifications === undefined
+      ? undefined
+      : expectArray(snapshot.notifications, "snapshot.notifications", errors);
   notifications?.forEach((value, index) => {
-    const notification = expectObjectRecord(
-      value,
-      `snapshot.notifications[${index}]`,
-      errors,
-    );
+    const notification = expectObjectRecord(value, `snapshot.notifications[${index}]`, errors);
     if (!notification) return;
     const id = expectString(notification.id, `snapshot.notifications[${index}].id`, errors);
     const actorId = expectString(
@@ -411,11 +396,19 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
       errors,
     );
     expectOptionalString(notification.postId, `snapshot.notifications[${index}].postId`, errors);
-    expectOptionalString(notification.threadId, `snapshot.notifications[${index}].threadId`, errors);
+    expectOptionalString(
+      notification.threadId,
+      `snapshot.notifications[${index}].threadId`,
+      errors,
+    );
     expectOptionalString(notification.storyId, `snapshot.notifications[${index}].storyId`, errors);
     expectOptionalString(notification.title, `snapshot.notifications[${index}].title`, errors);
     expectOptionalString(notification.body, `snapshot.notifications[${index}].body`, errors);
-    expectOptionalNumber(notification.createdAt, `snapshot.notifications[${index}].createdAt`, errors);
+    expectOptionalNumber(
+      notification.createdAt,
+      `snapshot.notifications[${index}].createdAt`,
+      errors,
+    );
     expectOptionalBoolean(notification.read, `snapshot.notifications[${index}].read`, errors);
     if (id) {
       if (notificationIds.has(id)) {
@@ -424,18 +417,34 @@ function validateInstagramSnapshotValue(value: unknown): ValidationResult {
       notificationIds.add(id);
     }
     if (actorId && userIds.size > 0 && !userIds.has(actorId)) {
+      errors.push(`snapshot.notifications[${index}].actorId references unknown user "${actorId}"`);
+    }
+    if (
+      typeof notification.postId === "string" &&
+      postIds.size > 0 &&
+      !postIds.has(notification.postId)
+    ) {
       errors.push(
-        `snapshot.notifications[${index}].actorId references unknown user "${actorId}"`,
+        `snapshot.notifications[${index}].postId references unknown post "${notification.postId}"`,
       );
     }
-    if (typeof notification.postId === "string" && postIds.size > 0 && !postIds.has(notification.postId)) {
-      errors.push(`snapshot.notifications[${index}].postId references unknown post "${notification.postId}"`);
+    if (
+      typeof notification.threadId === "string" &&
+      threadIds.size > 0 &&
+      !threadIds.has(notification.threadId)
+    ) {
+      errors.push(
+        `snapshot.notifications[${index}].threadId references unknown thread "${notification.threadId}"`,
+      );
     }
-    if (typeof notification.threadId === "string" && threadIds.size > 0 && !threadIds.has(notification.threadId)) {
-      errors.push(`snapshot.notifications[${index}].threadId references unknown thread "${notification.threadId}"`);
-    }
-    if (typeof notification.storyId === "string" && storyIds.size > 0 && !storyIds.has(notification.storyId)) {
-      errors.push(`snapshot.notifications[${index}].storyId references unknown story "${notification.storyId}"`);
+    if (
+      typeof notification.storyId === "string" &&
+      storyIds.size > 0 &&
+      !storyIds.has(notification.storyId)
+    ) {
+      errors.push(
+        `snapshot.notifications[${index}].storyId references unknown story "${notification.storyId}"`,
+      );
     }
   });
 
@@ -571,17 +580,16 @@ function applyInitialView(state: InstagramState, initialView?: InstagramInitialV
 
   state.currentScreen = initialView.screen;
   state.activePostId = initialView.postId ?? null;
-  state.activeProfileId = initialView.profileId ?? (initialView.screen === "profile" ? state.currentUserId : null);
+  state.activeProfileId =
+    initialView.profileId ?? (initialView.screen === "profile" ? state.currentUserId : null);
   state.activeThreadId = initialView.threadId ?? null;
   state.activeStorySetId = initialView.storySetId ?? null;
 
-  const activeStorySet = initialView.storySetId === null || initialView.storySetId === undefined
-    ? undefined
-    : state.storySets.find((item) => item.id === initialView.storySetId);
-  const resolvedStoryId =
-    initialView.storyId ??
-    activeStorySet?.storyIds[0] ??
-    null;
+  const activeStorySet =
+    initialView.storySetId === null || initialView.storySetId === undefined
+      ? undefined
+      : state.storySets.find((item) => item.id === initialView.storySetId);
+  const resolvedStoryId = initialView.storyId ?? activeStorySet?.storyIds[0] ?? null;
   state.activeStoryId = resolvedStoryId;
 
   state.profileTab = initialView.profileTab ?? "posts";
@@ -589,7 +597,8 @@ function applyInitialView(state: InstagramState, initialView?: InstagramInitialV
   state.composerDraft = initialView.composerDraft
     ? { ...initialView.composerDraft }
     : { ...state.composerDraft };
-  state.statusBarTheme = initialView.screen === "story" ? "light" : "dark";
+  state.statusBarTheme =
+    state.currentScreen === "story" || state.themeMode === "dark" ? "dark" : "light";
 
   if (activeStorySet && resolvedStoryId) {
     activeStorySet.lastViewedStoryId = resolvedStoryId;
@@ -608,7 +617,7 @@ export function validateInstagramBootstrap(
 ): ValidationResult {
   const snapshotErrors = validateInstagramSnapshotValue(snapshot).errors ?? [];
   const initialViewErrors = initialView
-    ? validateInstagramInitialViewValue(initialView).errors ?? []
+    ? (validateInstagramInitialViewValue(initialView).errors ?? [])
     : [];
   const referenceErrors = validateInstagramReferences(snapshot, initialView).errors ?? [];
 
@@ -794,3 +803,29 @@ export const instagramBootstrap: PluginBootstrapContract<"app_instagram"> = {
     );
   },
 };
+
+export function createInstagramChat(
+  snapshot: InstagramSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: InstagramSnapshot; view: InstagramInitialView } {
+  assertChatAccount(snapshot?.currentUserId, input.self.id);
+  const users = mergeChatUsers(
+    snapshot?.users,
+    [input.self, ...input.others].map((user) => ({
+      id: user.id,
+      username: user.handle ?? user.id,
+      displayName: user.name,
+      avatarUrl: user.avatar,
+    })),
+  );
+  const threads = appendChat(snapshot?.threads, {
+    id: input.id,
+    title: input.title,
+    participantIds: [input.self, ...input.others].map((user) => user.id),
+    unreadCount: 0,
+  });
+  return {
+    snapshot: { ...snapshot, currentUserId: input.self.id, users, threads },
+    view: { screen: "thread", threadId: input.id },
+  };
+}

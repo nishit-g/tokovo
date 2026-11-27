@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "cinematic-subject-exhaustive",
     title: "Cinematic Subject Exhaustive",
     description:
@@ -12,18 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 120,
     tags: ["system", "camera", "subjects", "focus", "deterministic"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 960,
-    apps: ["app_whatsapp", "app_x"],
+    fps: 30,
+    duration: "32s",
   },
-  build: () =>
-    episode("cinematic-subject-exhaustive", {
-      fps: 30,
-      duration: "32s",
-      title: "Cinematic Subject Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         os: {
@@ -55,39 +48,44 @@ export default defineEpisode({
           },
         ],
       })
-      .snapshot("app_x", "phone", {
-        schemaVersion: 2,
-        currentUserId: "u_me",
-        users: [
-          {
-            id: "u_me",
-            name: "Me",
-            handle: "subjectworks",
-            followers: 8900,
-            following: 280,
-            verified: "blue",
-          },
-          {
-            id: "u_cam",
-            name: "Cam Nerd",
-            handle: "camnerd",
-            followers: 34400,
-            following: 512,
-            verified: null,
-          },
-        ],
-        tweets: [
-          {
-            id: "tw_subject_1",
-            authorId: "u_cam",
-            text: "If your app has no subjects your camera is just guessing.",
-            createdAt: new Date("2026-04-10T18:10:00Z").getTime(),
-            viewCount: 14200,
-            shareCount: 220,
-            bookmarkCount: 1100,
-          },
-        ],
-      }, { version: 2 })
+      .snapshot(
+        "app_x",
+        "phone",
+        {
+          schemaVersion: 2,
+          currentUserId: "u_me",
+          users: [
+            {
+              id: "u_me",
+              name: "Me",
+              handle: "subjectworks",
+              followers: 8900,
+              following: 280,
+              verified: "blue",
+            },
+            {
+              id: "u_cam",
+              name: "Cam Nerd",
+              handle: "camnerd",
+              followers: 34400,
+              following: 512,
+              verified: null,
+            },
+          ],
+          tweets: [
+            {
+              id: "tw_subject_1",
+              authorId: "u_cam",
+              text: "If your app has no subjects your camera is just guessing.",
+              createdAt: new Date("2026-04-10T18:10:00Z").getTime(),
+              viewCount: 14200,
+              shareCount: 220,
+              bookmarkCount: 1100,
+            },
+          ],
+        },
+        { version: 2 },
+      )
       .deviceTrack("phone", (d) => {
         d.at("17.0s").openApp("app_x", {
           transition: { durationFrames: 18, style: "platform-default" },
@@ -114,7 +112,10 @@ export default defineEpisode({
         wa.at("3.6s").send("Now watch it stick to the bubble.", {});
         wa.openChatList("6.0s");
         wa.switchTo("group_frames", "7.2s");
-        wa.at("8.4s").receive("Aki", "Thread card should be the next focus target.");
+        wa.at("8.4s").receive(
+          "Aki",
+          "Thread card should be the next focus target.",
+        );
         wa.at("10.0s").send("Then the notification banner.", {});
       })
       .x("phone", (x) => {
@@ -128,7 +129,8 @@ export default defineEpisode({
           createdAt: new Date("2026-04-10T18:23:00Z").getTime(),
         });
         x.at("24.2s").navigate("compose");
-        x.at("25.0s").setComposeDraft("Subject choreography is part of product quality.");
-      })
-      .build(),
-});
+        x.at("25.0s").setComposeDraft(
+          "Subject choreography is part of product quality.",
+        );
+      }),
+);

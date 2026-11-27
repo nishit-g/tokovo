@@ -1,5 +1,4 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
 const baseTime = new Date("2026-07-20T18:30:00.000Z").getTime();
 
@@ -17,8 +16,8 @@ const remoteMedia = {
   playbackProgress: 0,
 };
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "whatsapp-interaction-matrix-v3",
     title: "WhatsApp Interaction Matrix V3",
     description:
@@ -28,19 +27,21 @@ export default defineEpisode({
     appId: "app_whatsapp",
     visibility: "public",
     sortOrder: 95,
-    tags: ["whatsapp", "multi-device", "rtl", "accessibility", "media", "gestures", "determinism"],
-  },
-  config: {
+    tags: [
+      "whatsapp",
+      "multi-device",
+      "rtl",
+      "accessibility",
+      "media",
+      "gestures",
+      "determinism",
+    ],
     format: "1080x1920",
-    durationInFrames: 1320,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "44s",
   },
-  build: () =>
-    episode("whatsapp-interaction-matrix-v3", {
-      fps: 30,
-      duration: "44s",
-      title: "WhatsApp Interaction Matrix V3",
-    })
+  (story) =>
+    story
       .device("ios_english", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -143,7 +144,8 @@ export default defineEpisode({
             media: {
               type: "image",
               src: "/media/founder-whiteboard.jpg",
-              caption: "The release board is green. Shipping after the final replay.",
+              caption:
+                "The release board is green. Shipping after the final replay.",
             },
           },
           {
@@ -472,6 +474,5 @@ export default defineEpisode({
         wa.openSettings("36.2s");
         wa.switchTo("arabic_support", "39s");
         wa.openProfile("39.2s");
-      })
-      .build(),
-});
+      }),
+);

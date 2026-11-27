@@ -1,10 +1,9 @@
 import { OSDirectorPlugin } from "@tokovo/compiler";
 import { dmTarget, threadTarget } from "@tokovo/apps-teams";
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "teams-exhaustive-v2",
     title: "Teams Exhaustive V2",
     description:
@@ -14,19 +13,20 @@ export default defineEpisode({
     appId: "app_teams",
     visibility: "public",
     sortOrder: 510,
-    tags: ["teams", "exhaustive", "threads", "mentions", "notifications", "calls"],
-  },
-  config: {
+    tags: [
+      "teams",
+      "exhaustive",
+      "threads",
+      "mentions",
+      "notifications",
+      "calls",
+    ],
     format: "1080x1920",
-    durationInFrames: 1710,
-    apps: ["app_teams"],
+    fps: 30,
+    duration: "57s",
   },
-  build: () =>
-    episode("teams-exhaustive-v2", {
-      fps: 30,
-      duration: "57s",
-      title: "Teams Exhaustive V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_teams",
         os: {
@@ -197,6 +197,5 @@ export default defineEpisode({
           text: "Resume controlled rollout. Sales owns outreach. Posting exec update now.",
         });
       })
-      .use(new OSDirectorPlugin({ deviceId: "phone" }))
-      .build(),
-});
+      .use(new OSDirectorPlugin({ deviceId: "phone" })),
+);

@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "imessage-flagship-v2",
     title: "iMessage Flagship V2",
     description:
@@ -13,18 +12,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 700,
     tags: ["imessage", "flagship", "tapback", "media", "thread"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1170,
-    apps: ["app_imessage"],
+    fps: 30,
+    duration: "39s",
   },
-  build: () =>
-    episode("imessage-flagship-v2", {
-      fps: 30,
-      duration: "39s",
-      title: "iMessage Flagship V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_imessage",
         os: {
@@ -76,14 +69,19 @@ export default defineEpisode({
         im.at("8.0s").tapback({ messageId: "im_flag_msg_2", type: "heart" });
         im.at("10.0s").setScreen("list");
         im.at("11.0s").openConversation("dm_ava_v2");
-        im.at("12.0s").receive("Ava", "Real question: are you bringing the camera?");
+        im.at("12.0s").receive(
+          "Ava",
+          "Real question: are you bringing the camera?",
+        );
         im.at("13.6s").typing("Ava", true);
         im.at("15.2s").typing("Ava", false);
-        im.at("15.4s").send("Only if nobody makes me photograph the food before eating.", {
-          messageId: "im_flag_msg_3",
-        });
+        im.at("15.4s").send(
+          "Only if nobody makes me photograph the food before eating.",
+          {
+            messageId: "im_flag_msg_3",
+          },
+        );
         im.at("18.0s").tapback({ messageId: "im_flag_msg_3", type: "haha" });
         im.at("20.4s").read();
-      })
-      .build(),
-});
+      }),
+);

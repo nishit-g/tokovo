@@ -11,6 +11,7 @@ import {
   measureXNotification,
   measureXProfile,
   xComposerHeight,
+  wrapXText,
 } from "../layout/measure.js";
 import { projectXThread } from "../layout/project.js";
 import { computeXFeedLayout, computeXChatLayout } from "../layout/index.js";
@@ -154,6 +155,10 @@ describe("X audit regressions", () => {
   });
 
   it("measures glyph widths, scale, complete detail text, and combined attachments", () => {
+    expect(wrapXText("  Short post  \n\nNext line\n", 300, 15)).toEqual([
+      "Short post", "", "Next line", "",
+    ]);
+    expect(wrapXText("👨‍👩‍👧‍👦", 1, 15)).toEqual(["👨‍👩‍👧‍👦"]);
     expect(measureXMessage("WWWWWWWW", 393).bubbleWidth).toBeGreaterThan(
       measureXMessage("iiiiiiii", 393).bubbleWidth,
     );

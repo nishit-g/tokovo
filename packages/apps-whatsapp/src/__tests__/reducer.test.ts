@@ -111,7 +111,7 @@ describe("WhatsApp reducer", () => {
     const app = world.appInstances["phone:app_whatsapp"] as ReturnType<
       typeof createWhatsAppInitialState
     >;
-    app.conversations.dm_test!.messages = [
+    app.conversations.dm_test.messages = [
       { id: "original", from: "alex", type: "text", text: "Question?", at: 0 },
       {
         id: "sent",
@@ -149,14 +149,14 @@ describe("WhatsApp reducer", () => {
     );
     let next = world.appInstances["phone:app_whatsapp"] as typeof app;
     expect(next.threadViewport?.focusMessageId).toBe("original");
-    expect(next.conversations.dm_test!.messages[1].status).toBe("delivered");
+    expect(next.conversations.dm_test.messages[1].status).toBe("delivered");
     world = runReducer(
       world,
       event("MESSAGE_SENT", { conversationId: "dm_test", text: "Answer" }),
     );
     next = world.appInstances["phone:app_whatsapp"] as typeof app;
     expect(
-      next.conversations.dm_test!.messages.at(-1)?.replyTo?.messageId,
+      next.conversations.dm_test.messages.at(-1)?.replyTo?.messageId,
     ).toBe("original");
     expect(next.replyComposer).toBeNull();
     expect(next.threadViewport).toBeNull();
@@ -167,7 +167,7 @@ describe("WhatsApp reducer", () => {
     const app = world.appInstances["phone:app_whatsapp"] as ReturnType<
       typeof createWhatsAppInitialState
     >;
-    app.conversations.dm_test!.draftText = "Unsent";
+    app.conversations.dm_test.draftText = "Unsent";
     app.replyComposer = { conversationId: "dm_test", messageId: "original" };
     app.activeGesture = {
       conversationId: "dm_test",
@@ -187,7 +187,7 @@ describe("WhatsApp reducer", () => {
     const result = next.appInstances["phone:app_whatsapp"] as typeof app;
     expect(result.activeGesture).toBeNull();
     expect(result.mediaViewer).toBeNull();
-    expect(result.conversations.dm_test!.draftText).toBe("Unsent");
+    expect(result.conversations.dm_test.draftText).toBe("Unsent");
     expect(result.replyComposer).toEqual(app.replyComposer);
   });
   it("clears the sender's typing and submitted text draft without clearing another person's draft", () => {
@@ -196,7 +196,7 @@ describe("WhatsApp reducer", () => {
       state.appInstances["phone:app_whatsapp"] as ReturnType<
         typeof createWhatsAppInitialState
       >
-    ).conversations.dm_test!;
+    ).conversations.dm_test;
     conversation.draftText = "My draft";
     conversation.typing = { me: true, alex: true };
     state = runReducer(state, {
@@ -211,7 +211,7 @@ describe("WhatsApp reducer", () => {
       state.appInstances["phone:app_whatsapp"] as ReturnType<
         typeof createWhatsAppInitialState
       >
-    ).conversations.dm_test!;
+    ).conversations.dm_test;
     expect(chat.draftText).toBe("My draft");
     expect(chat.typing).toEqual({ me: true });
     state = runReducer(state, {
@@ -226,7 +226,7 @@ describe("WhatsApp reducer", () => {
       state.appInstances["phone:app_whatsapp"] as ReturnType<
         typeof createWhatsAppInitialState
       >
-    ).conversations.dm_test!;
+    ).conversations.dm_test;
     expect(chat.draftText).toBe("");
     expect(chat.typing).toEqual({});
   });

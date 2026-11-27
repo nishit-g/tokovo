@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "instagram-theme-storybook-v2",
     title: "Instagram Theme Storybook V2",
     description:
@@ -14,20 +13,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 420,
     tags: ["instagram", "theme", "storybook", "stories", "profile"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 870,
-    apps: ["app_instagram"],
+    fps: 30,
+    duration: "29s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T17:00:00Z").getTime();
 
-    return episode("instagram-theme-storybook-v2", {
-      fps: 30,
-      duration: "29s",
-      title: "Instagram Theme Storybook V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_instagram",
         os: {
@@ -111,7 +104,10 @@ export default defineEpisode({
       })
       .instagram("phone", (ig) => {
         ig.at("0.6s").setThemeMode("storybook");
-        ig.at("1.6s").openStory("ig_storybook_storyset", "ig_storybook_story_1");
+        ig.at("1.6s").openStory(
+          "ig_storybook_storyset",
+          "ig_storybook_story_1",
+        );
         ig.at("3.4s").advanceStory("ig_storybook_storyset");
         ig.at("5.0s").navigate("thread", { threadId: "ig_storybook_thread" });
         ig.at("6.2s").addDMMessage({
@@ -122,7 +118,6 @@ export default defineEpisode({
           createdAt: baseTs + 8000,
         });
         ig.at("9.6s").navigate("profile", { profileId: "ig_mira" });
-      })
-      .build();
+      });
   },
-});
+);

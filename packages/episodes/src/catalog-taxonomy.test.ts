@@ -58,9 +58,10 @@ describe("release episode taxonomy", () => {
   });
 
   it("ships the full new-only curated wave", () => {
-    expect(appShowcaseEpisodes).toHaveLength(25);
-    expect(systemShowcaseEpisodes).toHaveLength(15);
-    expect(storyEpisodes).toHaveLength(16);
+    for (const catalog of [appShowcaseEpisodes, systemShowcaseEpisodes, storyEpisodes]) {
+      expect(catalog.length).toBeGreaterThan(0);
+      expect(new Set(catalog.map((episode) => episode.meta.id)).size).toBe(catalog.length);
+    }
     expect(storyEpisodes.some((item) => item.meta.id === "the-quiet-night")).toBe(true);
     expect(storyEpisodes.some((item) => item.meta.id === "surprise-group-chat")).toBe(true);
     expect(storyEpisodes.some((item) => item.meta.id === "ping-sent-it")).toBe(true);

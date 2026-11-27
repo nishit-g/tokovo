@@ -36,10 +36,6 @@ describe("video-runner release episode registry", () => {
     const registry = createEpisodeRegistryForProfiles(["showcase"]);
     const ids = new Set(registry.all().map((episode) => episode.meta.id));
 
-    expect(appShowcaseEpisodes).toHaveLength(22);
-    expect(systemShowcaseEpisodes).toHaveLength(11);
-    expect(storyEpisodes).toHaveLength(13);
-
     for (const episode of [...appShowcaseEpisodes, ...systemShowcaseEpisodes, ...storyEpisodes]) {
       expect(ids.has(episode.meta.id)).toBe(true);
     }

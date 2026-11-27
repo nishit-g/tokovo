@@ -1,41 +1,30 @@
-import { WhatsAppTrackBuilder } from "@tokovo/apps-whatsapp";
-import { episode } from "@tokovo/dsl";
+import { defineEpisode } from "../authoring.js";
 
-import { defineEpisode } from "../types/episode-definition.js";
-
-let order = 0;
-const getOrder = () => order++;
-
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "input-session-demo",
     title: "Input Session Demo",
-    description: "Demonstrates explicit, field-scoped input sessions and submission.",
+    description:
+      "Demonstrates explicit, field-scoped input sessions and submission.",
     category: "test",
     tags: ["keyboard", "input", "demo"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 450,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "15s",
   },
-  build: () =>
-    episode("input-session-demo", { fps: 30, duration: "15s" })
+  (story) =>
+    story
       .device("phone", "iphone16", { app: "app_whatsapp" })
       .snapshot("app_whatsapp", "phone", {
         conversations: [
           { id: "dm_sarah", name: "Sarah", avatar: "/avatars/sarah.jpg" },
         ],
       })
-      .track(
-        "app_whatsapp",
-        () => new WhatsAppTrackBuilder(30, "phone", "dm_sarah", getOrder),
-        (wa) => {
-          wa.switchTo("dm_sarah", "0s");
-          wa.at("1s").receive("Sarah", "Hey!");
-          wa.at("6s").send("Hey back 👋");
-        },
-      )
+      .whatsapp("phone", "dm_sarah", (wa) => {
+        wa.switchTo("dm_sarah", "0s");
+        wa.at("1s").receive("Sarah", "Hey!");
+        wa.at("6s").send("Hey back 👋");
+      })
       .input("phone", "composer", {
         at: "2s",
         submitAt: "5.7s",
@@ -48,6 +37,5 @@ export default defineEpisode({
         ],
         expectedFinalValue: "Hey back 👋",
         keyboard: { returnKey: "send", appearance: "light" },
-      })
-      .build(),
-});
+      }),
+);

@@ -1,272 +1,30 @@
 # Episode Authoring DSL
 
-Tokovo episode code stays code-first.
+Use `defineEpisode(options, story => ...)` from `@tokovo/episodes/authoring`.
 
-Use the DSL for:
+The [authoring guide](/getting-started/first-episode) covers automatic timing, exact overrides, typed devices, parallel scenes, action references, camera, voice, and validation.
 
-- device bootstrap
-- app snapshots and explicit initial views
-- timing
-- camera
-- audio
-- per-app sequencing
+Use the checked-in `new-dx-test.episode.ts` as an executable starting point. Specialized app/device controls remain available through the same story builder.
 
-For checked-in episodes, import the canonical builder:
+Structured typing works in WhatsApp, X, and iMessage. All seven chat apps support exact message handles for camera focus. The `after-hours-1`, `after-hours-2`, and `after-hours-3` stories demonstrate recurring cast, phones, and seeded history with ordinary typed functions. Use `tokovo-validate <episode.ts> --schedule` for readable timing budgets, or add `--json` for agent inspection.
 
-```ts
-import { episode } from "@tokovo/episodes/code-first-episode";
+## Preview only the edit
+
+```bash
+mise exec -- pnpm build:video
+mise exec -- pnpm --filter @tokovo/render-service preview --episode after-hours-1 --list
+mise exec -- pnpm --filter @tokovo/render-service preview --episode after-hours-1 --scene evidence
+mise exec -- pnpm --filter @tokovo/render-service preview --episode after-hours-1 --from briefing/briefing-message-2 --to evidence/evidence-message-1
 ```
 
-Typical shape:
+Omit `--to` for one action. Add `--dry-run` to inspect the range without rendering. Previews use the fast profile, stay local, and preserve original source timing and prior state. Metadata records the inclusive `sourceFrameRange`; scene previews include reserved camera tails.
 
-```ts
-const ep = episode("demo", { fps: 30, duration: "10s", title: "Demo" })
-  .device("phone", "iphone16", { app: "app_whatsapp" })
-  .snapshot("app_whatsapp", "phone", {
-    conversations: [{ id: "dm_alex", name: "Alex", messages: [] }],
-  })
-  .view("app_whatsapp", "phone", {
-    screen: "chat",
-    conversationId: "dm_alex",
-  })
-  .whatsapp("phone", "dm_alex", (whatsapp) => {
-    whatsapp.at("1s").receive("Alex", "Ready when you are.");
-  });
+## Explain the result
+
+```bash
+mise exec -- pnpm --filter @tokovo/render-service inspect --episode after-hours-1 --frame 365
+mise exec -- pnpm --filter @tokovo/render-service inspect --episode after-hours-1 --frame 100 --json
+mise exec -- pnpm --filter @tokovo/render-service inspect --episode after-hours-1 --frame 365 --report /tmp/frame.md
 ```
 
-`snapshot()` and `view()` are the only supported frame-0 app bootstrap APIs. Do not put app history into `device()` and do not rely on compiler-owned defaults.
-
-## Built-in app tracks
-
-The creator API exposes one named method per built-in app:
-
-```ts
-episode("multi-app", { fps: 30, duration: "12s" })
-  .instagram("phone", (instagram) => {
-    instagram.at("1s").navigate("home");
-  })
-  .linkedin("phone", (linkedin) => {
-    linkedin.at("4s").navigate("messages");
-  })
-  .typewriter("desk", (typewriter) => {
-    typewriter.span("6s", "10s").typeText("The ending writes itself.");
-  });
-```
-
-The complete set is `whatsapp`, `imessage`, `instagram`, `x`, `linkedin`,
-`snapchat`, `teams`, and `typewriter`. Use generic `track()` only while developing an
-external app plugin; it is not the normal story-authoring surface.
-
-## Device OS, lockscreen, and homescreen
-
-Author OS appearance separately from app appearance. The OS value controls lockscreen,
-homescreen, system chrome, notifications, and the default keyboard theme; the app keeps
-ownership of its internal theme.
-
-```ts
-episode("system-demo", { fps: 30, duration: "12s" })
-  .device("phone", "pixel", {
-    app: "app_whatsapp",
-    appearance: "light",
-    locked: true,
-    installedApps: ["app_whatsapp", "app_teams", "app_camera"],
-    homeScreen: {
-      pages: [["app_teams"]],
-      dock: ["app_camera", "app_whatsapp"],
-    },
-    os: {
-      locale: "ar-SA",
-      appearance: "dark",
-      hourCycle: "h24",
-      time: new Date("2026-07-21T09:41:00Z"),
-      dnd: true,
-    },
-  })
-  .deviceTrack("phone", (device) => {
-    device.at("2s").unlock();
-    device.at("2.6s").goHome();
-  });
-```
-
-Use `lockscreen.clock`, `lockscreen.controls`, `homescreen.grid`,
-`homescreen.dock`, `homescreen.search`, or `homescreen.icon:<appId>` as camera targets.
-
-## Screen recording and Dynamic Island presentation
-
-Use the device track for the recording lifecycle. A new recording defaults to the iOS
-three-second countdown and compact presentation. Expanding the island is a separate,
-explicit presentation change; it does not restart capture. `hidden` dismisses the
-indicator while capture continues, and stopping presents brief system feedback.
-
-```ts
-episode("recording-demo", { fps: 30, duration: "12s" })
-  .device("phone", "iphone16", { app: "app_whatsapp" })
-  .deviceTrack("phone", (device) => {
-    device.at("1s").screenRecording(true, {
-      presentation: "compact",
-      microphoneEnabled: true,
-      countdown: "3s",
-    });
-    device.at("5s").screenRecording(true, { presentation: "expanded" });
-    device.at("7s").screenRecording(true, { presentation: "compact" });
-    device.at("10s").screenRecording(false, { feedback: "2.4s" });
-  });
-```
-
-Use `dynamicIsland` as the semantic camera target. Episode code should never guess the
-island's pixel geometry or draw a duplicate overlay.
-
-## Input sessions
-
-The explicit input capability is field-scoped and random-access safe. It supports
-grapheme-safe selection, replacement, IME composition, suggestions, RTL, and emoji.
-
-```ts
-episode("input-demo", { fps: 30, duration: "8s" })
-  .device("phone", "iphone16", { app: "app_whatsapp" })
-  .input("phone", "composer", {
-    at: "1s",
-    submitAt: "6s",
-    locale: "ja-JP",
-    script: [
-      {
-        type: "compose",
-        updates: ["ashita", "あした", "明日"],
-        commit: "明日送ります。",
-      },
-    ],
-    expectedFinalValue: "明日送ります。",
-    keyboard: { appearance: "dark", returnKey: "send" },
-  });
-```
-
-## Notifications
-
-Author semantic intent once. The notification capability resolves platform policy,
-grouping, privacy, DND, foreground behavior, lifecycle, audio, and presentation.
-
-```ts
-episode("notification-demo", { fps: 30, duration: "10s" })
-  .device("phone", "pixel", { app: "app_whatsapp" })
-  .notificationTrack("phone", (notifications) => {
-    notifications.at("1s").deliver({
-      id: "release_reply",
-      appId: "app_whatsapp",
-      content: {
-        title: "Release room",
-        body: "Ready to ship?",
-        avatar: { src: "/avatars/release-room.png", alt: "Release room" },
-      },
-      interruption: "timeSensitive",
-      privacy: "private",
-      threadId: "release_room",
-      reply: {
-        actionId: "reply",
-        placeholder: "Reply",
-        textPayloadKey: "text",
-        target: {
-          appEvent: {
-            appId: "app_whatsapp",
-            type: "MESSAGE_SENT",
-            payload: { conversationId: "release_room" },
-          },
-        },
-      },
-    });
-    notifications.at("3s").openCenter();
-    notifications.at("5s").reply("release_reply", "Ship it.");
-    notifications.at("5.2s").closeCenter();
-  });
-```
-
-Interruption levels are `passive`, `active`, `timeSensitive`, and `critical`.
-Preview policy is explicit (`always`, `whenUnlocked`, or `never`), and invalid app IDs,
-actions, assets, or out-of-lifecycle interactions fail during preparation.
-
-## Story language
-
-Use scenes when the episode is a narrative rather than a systems showcase. Scene time is
-local, so inserting or moving a scene does not require retiming every action inside it.
-
-```ts
-import { actor, cast, episode } from "@tokovo/episodes/code-first-episode";
-import type { CinematicSubjectRefIR } from "@tokovo/ir";
-
-const people = cast({
-  me: actor("me", {
-    name: "Me",
-    identities: { x: { id: "x_me", handle: "studiolead" } },
-  }),
-  riya: actor("riya", {
-    name: "Riya",
-    avatar: "/avatars/riya.jpg",
-    identities: {
-      whatsapp: { name: "Riya G." },
-      x: { id: "x_riya", handle: "riya" },
-    },
-  }),
-});
-
-const heroSubjects: CinematicSubjectRefIR[] = [];
-
-episode("reveal", { fps: 30, duration: "20s" }).scene(
-  "private message",
-  { at: "4s", duration: "8s" },
-  (scene) => {
-    scene.conversation(
-      {
-        app: "whatsapp",
-        deviceId: "phone",
-        conversationId: "dm_riya",
-        currentActor: people.me,
-      },
-      (chat) => {
-        chat.open().wait("1s");
-        const reveal = chat.receive(people.riya, "That someone is for you.", {
-          hold: "2s",
-        });
-        chat.reply("Delete this from the universe.", reveal);
-        heroSubjects.push(reveal.subject);
-      },
-    );
-  },
-);
-```
-
-`scene.at()` and `scene.wait()` move a scene-local cursor. Raw app, audio, overlay, and device
-tracks nested under a scene also interpret their `at()` and `span()` times relative to the scene
-start. CameraPlans remain independently replaceable artifacts: production `planFamily` sequences
-use relative shot durations compiled to absolute intervals, while `.at(...)` and the low-level shot
-builder support intentional gaps, overlaps, and exact absolute edits.
-
-### Consistent conversations
-
-`scene.conversation()` provides the same `open`, `send`, `receive`, `reply`, `at`, and
-`wait` verbs for WhatsApp, iMessage, Snapchat, Teams, Instagram DMs, LinkedIn messages,
-and X messages. Use the named raw app method when an app-specific action is needed.
-
-### Social posts and handles
-
-`scene.social()` provides `post`, `comment`, `open`, `at`, and `wait` across Instagram,
-LinkedIn, and X. `post`, `comment`, `send`, and `receive` return typed story handles.
-Handles carry the stable device and semantic subject target, so camera code does not need
-to repeat app-specific subject strings.
-
-```ts
-scene.social(
-  { app: "x", deviceId: "phone", currentActor: people.me },
-  (social) => {
-    const post = social.post("The reveal is live.");
-    social.wait("2s").comment(post, people.riya, "Finally.");
-    heroSubjects.push(post.subject);
-  },
-);
-```
-
-### Cinematography
-
-Story handles expose typed `subject` references and a `region(subjectId)` helper. Use those values in
-`cinematicProgram` plan-family shots or low-level rigs after the scene has been authored. Camera direction is never
-inferred from app event names and never enters runtime-event replay. For known stable IDs, the same
-references can be declared directly with `cameraSubject.entity(...)` or
-`cameraSubject.semantic(...)`; `cameraSubject.scope(...)` avoids repeating device and app IDs.
+Use original source frames. Reports link author calls to active intervals, message regions, camera decisions, keyboard drafts, voice and audio state. `--camera-plan` and `--output` select the camera view. JSON includes file/line/column locations for agents; Markdown includes clickable local source links. The inspector reuses rendering's replay and layout calculations. Entity visibility uses layout/camera bounds rather than pixel occlusion, and audio cues without authored durations may remain in runtime state after their assets end. Missing sources are explicit. Source locations stay outside rendering IR and cache signatures.

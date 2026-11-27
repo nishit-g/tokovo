@@ -31,29 +31,25 @@ export function createStateCache(
 }
 
 export function computeEventSignature(events: TimelineEvent[]): string {
-  let hash = 0;
-  for (const event of events) {
-    hash = hashNumber(hash, event.at);
-    hash = hashString(hash, String(event.kind));
-    const type = (event as { type?: string }).type;
-    if (type) {
-      hash = hashString(hash, type);
-    }
-  }
-  return `${events.length}:${(hash >>> 0).toString(16)}`;
+  return `${events.length}:${computeContentSignature(events)}`;
 }
 
-function hashNumber(seed: number, value: number): number {
-  const n = value | 0;
-  return ((seed << 5) - seed + n) | 0;
-}
-
-function hashString(seed: number, value: string): number {
-  let hash = seed | 0;
-  for (let i = 0; i < value.length; i++) {
-    hash = ((hash << 5) - hash + value.charCodeAt(i)) | 0;
+/** Stable, browser-safe identity for JSON data; not a cryptographic digest. */
+export function computeContentSignature(value: unknown): string {
+  const serialized = JSON.stringify(value, (_key, entry) =>
+    entry !== null && typeof entry === "object" && !Array.isArray(entry)
+      ? Object.fromEntries(Object.keys(entry).sort().map((key) => [key, entry[key]]))
+      : entry,
+  );
+  if (serialized === undefined) throw new Error("SIGNATURE_JSON_REQUIRED");
+  let first = 0x811c9dc5;
+  let second = 0x9e3779b9;
+  for (let index = 0; index < serialized.length; index++) {
+    const code = serialized.charCodeAt(index);
+    first = Math.imul(first ^ code, 0x01000193);
+    second = Math.imul(second ^ code, 0x85ebca6b);
   }
-  return hash;
+  return [first, second].map((hash) => (hash >>> 0).toString(16).padStart(8, "0")).join("");
 }
 
 export function setStateCacheIdentity(

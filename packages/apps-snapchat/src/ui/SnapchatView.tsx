@@ -1,3 +1,4 @@
+import { snapchatMessageGeometry } from "../layout/message.js";
 /**
  * Snapchat View — 1:1 Pixel-accurate
  *
@@ -12,12 +13,22 @@
  * - Platform viewport insets + keyboard-aware layout
  */
 
-import React, { useEffect, useRef } from "react";
-import { Img } from "remotion";
-import { useFps, useKeyboardHeight, useInputField, useAppViewport, useTime } from "@tokovo/react";
+import React from "react";
+import { OffthreadVideo, Sequence, staticFile } from "remotion";
+import { DeterministicImage as Img } from "@tokovo/react";
+import {
+  useFps,
+  useLayout,
+  useKeyboardHeight,
+  useInputField,
+  useAppViewport,
+  useTime,
+} from "@tokovo/react";
 import {
   requireAppStateForDevice,
+  resolveStaticAssetSrc,
   type PluginViewProps,
+  type ChatLayoutState,
 } from "@tokovo/core";
 import { SNAPCHAT_APP_ID } from "../constants.js";
 import type { SnapchatState } from "../types/state.js";
@@ -282,11 +293,7 @@ const SpotlightIcon: React.FC<{ size?: number; color?: string }> = ({ size = 22,
 // =============================================================================
 
 function getState(world: PluginViewProps["world"], deviceId: string): SnapchatState {
-  return requireAppStateForDevice<SnapchatState>(
-    world,
-    SNAPCHAT_APP_ID,
-    deviceId,
-  );
+  return requireAppStateForDevice<SnapchatState>(world, SNAPCHAT_APP_ID, deviceId);
 }
 
 function getWorldClock(world: PluginViewProps["world"], deviceId: string): number {
@@ -702,6 +709,12 @@ const ChatScreen: React.FC<{
   contentBottom: number;
   keyboardHeight: number;
 }> = ({ state, contentTop, contentBottom, keyboardHeight }) => {
+  const layout = useLayout<ChatLayoutState>();
+  if (!layout) throw new Error("CHAT_LAYOUT_MISSING: snapchat");
+  const threadRect = layout.semantic?.regions.snapchat_thread?.rect;
+  const viewportWidth = layout.semantic?.regions.app?.rect.width;
+  if (!threadRect || viewportWidth === undefined) throw new Error("CHAT_REGIONS_MISSING: snapchat");
+  const composerInput = useInputField("composer");
   const conversationId = state.activeConversationId;
   const conversation = conversationId ? state.conversations?.[conversationId] : undefined;
 
@@ -726,19 +739,9 @@ const ChatScreen: React.FC<{
   const typingActors = Object.entries(conversation.typing ?? {})
     .filter(([, v]) => v)
     .map(([k]) => k);
-  const composerInput = useInputField("composer");
   const storedDraft = conversationId ? (state.drafts?.[conversationId] ?? "") : "";
   const composerText = composerInput?.value ?? storedDraft;
   const showKeyboardCursor = composerInput?.isKeyboardVisible ?? false;
-
-  const messageListRef = useRef<HTMLDivElement>(null);
-  const lastMessageId = messages[messages.length - 1]?.id;
-
-  useEffect(() => {
-    if (messageListRef.current) {
-      messageListRef.current.scrollTop = messageListRef.current.scrollHeight;
-    }
-  }, [messages.length, lastMessageId, typingActors.length, keyboardHeight]);
 
   return (
     <div
@@ -795,33 +798,38 @@ const ChatScreen: React.FC<{
 
       {/* Messages */}
       <div
-        ref={messageListRef}
         style={{
           flex: 1,
-          display: "flex",
-          flexDirection: "column",
-          justifyContent: "flex-end",
-          padding: "8px 14px",
-          overflowY: "auto",
-          overflowX: "hidden",
+          minHeight: 0,
+          position: "relative",
+          overflow: "hidden",
         }}
       >
-        {messages.map((msg, i) => {
-          const prev = messages[i - 1];
-          const showGroupGap = prev && prev.fromMe !== msg.fromMe;
+        {messages.map((msg) => {
+          const item = layout.messageLayouts[msg.id];
+          if (!item?.rect) throw new Error(`SNAPCHAT_MESSAGE_LAYOUT_MISSING: ${msg.id}`);
           return (
             <div
               key={msg.id}
               style={{
-                marginTop: showGroupGap ? snapchatSpacing.groupSpacing : 0,
+                position: "absolute",
+                top: item.y - threadRect.y,
+                left: 14,
+                right: 14,
               }}
             >
-              <MessageRow message={msg} />
+              <MessageRow message={msg} width={viewportWidth} />
             </div>
           );
         })}
         {typingActors.length > 0 && (
-          <div style={{ marginTop: snapchatSpacing.groupSpacing }}>
+          <div
+            style={{
+              position: "absolute",
+              top: (layout.typingLayout?.y ?? threadRect.y) - threadRect.y,
+              left: 14,
+            }}
+          >
             <TypingDots />
           </div>
         )}
@@ -879,11 +887,19 @@ const ChatScreen: React.FC<{
 };
 
 /** Single message row */
-const MessageRow: React.FC<{ message: SnapchatMessage }> = ({ message }) => {
+const MessageRow: React.FC<{ message: SnapchatMessage; width: number }> = ({ message, width }) => {
+  const geometry = snapchatMessageGeometry(message, width);
   if (message.isSystem) {
     return (
-      <div style={systemMessageStyle(message.systemType)}>
-        {message.text ?? message.systemText ?? ""}
+      <div
+        style={{
+          ...systemMessageStyle(message.systemType),
+          lineHeight: "16px",
+          whiteSpace: "pre-wrap",
+          letterSpacing: 0,
+        }}
+      >
+        {geometry.textLines.join("\n")}
       </div>
     );
   }
@@ -915,6 +931,8 @@ const MessageRow: React.FC<{ message: SnapchatMessage }> = ({ message }) => {
           alignItems: "center",
           gap: 6,
           padding: "4px 0",
+          height: 24,
+          boxSizing: "border-box",
           justifyContent: "flex-start",
         }}
       >
@@ -935,7 +953,16 @@ const MessageRow: React.FC<{ message: SnapchatMessage }> = ({ message }) => {
   if (message.fromMe) {
     return (
       <div style={sentBubbleContainerStyle()}>
-        <div style={sentBubbleStyle()}>{message.text}</div>
+        <div
+          style={{
+            ...sentBubbleStyle(),
+            width: geometry.width,
+            boxSizing: "border-box",
+            whiteSpace: "pre-wrap",
+          }}
+        >
+          {geometry.textLines.join("\n")}
+        </div>
         <div style={sentEdgeLineStyle()} />
       </div>
     );
@@ -944,7 +971,16 @@ const MessageRow: React.FC<{ message: SnapchatMessage }> = ({ message }) => {
   return (
     <div style={receivedBubbleContainerStyle()}>
       <div style={receivedEdgeLineStyle()} />
-      <div style={receivedBubbleStyle()}>{message.text}</div>
+      <div
+        style={{
+          ...receivedBubbleStyle(),
+          width: geometry.width,
+          boxSizing: "border-box",
+          whiteSpace: "pre-wrap",
+        }}
+      >
+        {geometry.textLines.join("\n")}
+      </div>
     </div>
   );
 };
@@ -954,6 +990,15 @@ const MessageRow: React.FC<{ message: SnapchatMessage }> = ({ message }) => {
 // =============================================================================
 
 const SnapViewScreen: React.FC<{ state: SnapchatState }> = ({ state }) => {
+  const { interactiveInsets } = useAppViewport();
+  const mediaStyle: React.CSSProperties = {
+    position: "absolute",
+    inset: 0,
+    width: "100%",
+    height: "100%",
+    objectFit: "contain",
+    opacity: 0.92,
+  };
   const conversation = state.activeConversationId
     ? state.conversations?.[state.activeConversationId]
     : undefined;
@@ -973,18 +1018,17 @@ const SnapViewScreen: React.FC<{ state: SnapchatState }> = ({ state }) => {
       }}
     >
       {media?.url ? (
-        <Img
-          src={media.url}
-          alt=""
-          style={{
-            position: "absolute",
-            inset: 0,
-            width: "100%",
-            height: "100%",
-            objectFit: "cover",
-            opacity: 0.92,
-          }}
-        />
+        media.kind === "video" ? (
+          <Sequence from={state.lastNavFrame ?? 0} layout="none">
+            <OffthreadVideo
+              src={resolveStaticAssetSrc(media.url, (path) => staticFile(path.replace(/^\//, "")))}
+              muted
+              style={mediaStyle}
+            />
+          </Sequence>
+        ) : (
+          <Img src={media.url} alt="" style={mediaStyle} />
+        )
       ) : null}
       <div
         style={{
@@ -998,7 +1042,7 @@ const SnapViewScreen: React.FC<{ state: SnapchatState }> = ({ state }) => {
         style={{
           position: "relative",
           zIndex: 1,
-          padding: "18px 16px",
+          padding: `${18 + interactiveInsets.top}px 16px 18px`,
           display: "flex",
           alignItems: "center",
           gap: 10,

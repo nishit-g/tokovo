@@ -1,7 +1,5 @@
-import type {
-  VoiceScriptDefinition,
-  VoiceScheduleItem,
-} from "@tokovo/ir";
+import { parseTimeToFrames } from "@tokovo/core";
+import type { VoiceScriptDefinition, VoiceScheduleItem } from "@tokovo/ir";
 import type { VoicePlayEvent } from "./voice-track.js";
 
 export class VoiceEpisodeTrackBuilder<T extends string = string> {
@@ -45,24 +43,7 @@ export class VoiceEpisodeTrackBuilder<T extends string = string> {
   }
 
   private _parseTime(time: string | number): number {
-    if (typeof time === "number") return time;
-
-    const match = time.match(/^([\d.]+)(s|ms|f)?$/);
-    if (!match) throw new Error(`Invalid time format: ${time}`);
-
-    const value = parseFloat(match[1]);
-    const unit = match[2] || "s";
-
-    switch (unit) {
-      case "s":
-        return Math.round(value * this._fps);
-      case "ms":
-        return Math.round((value / 1000) * this._fps);
-      case "f":
-        return Math.round(value);
-      default:
-        return Math.round(value * this._fps);
-    }
+    return parseTimeToFrames(time, this._fps);
   }
 }
 

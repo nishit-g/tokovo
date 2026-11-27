@@ -160,7 +160,7 @@ export function createInstagramInitialState(): InstagramState {
     profileTab: "posts",
     navigationStack: [],
     lastNavFrame: 0,
-    statusBarTheme: "dark",
+    statusBarTheme: "light",
     themeMode: "light",
   };
 }

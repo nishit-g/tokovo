@@ -1,5 +1,4 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 import {
   cameraSubject,
   cinematicProgram,
@@ -21,8 +20,8 @@ const draft = "Meet me by the garden at 6:30.";
 
 export const chatMotionProofEpisodes = (["imessage", "whatsapp"] as const).map(
   (app) =>
-    defineEpisode({
-      meta: {
+    defineEpisode(
+      {
         id: `${app}-chat-motion-proof`,
         title: `${app === "imessage" ? "iMessage" : "WhatsApp"} Long Chat Motion`,
         category: "showcase",
@@ -33,17 +32,12 @@ export const chatMotionProofEpisodes = (["imessage", "whatsapp"] as const).map(
         description:
           "Long-thread regression: arrivals, keyboard corrections, receipts, composed photo reply and camera tracking.",
         tags: ["chat", "motion", "regression"],
-      },
-      config: {
         format: "1080x1920",
-        durationInFrames: 540,
-        apps: [`app_${app}`],
+        fps: 30,
+        duration: "18s",
       },
-      build: () => {
-        const ep = episode(`${app}-chat-motion-proof`, {
-          fps: 30,
-          duration: "18s",
-        }).device("phone", "iphone16", {
+      (story) => {
+        const ep = story.device("phone", "iphone16", {
           app: `app_${app}`,
           os: { time: new Date(base), battery: 92, network: "wifi" },
         });
@@ -288,8 +282,7 @@ export const chatMotionProofEpisodes = (["imessage", "whatsapp"] as const).map(
                 });
               },
             ),
-          )
-          .build();
+          );
       },
-    }),
+    ),
 );

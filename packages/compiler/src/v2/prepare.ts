@@ -30,6 +30,7 @@ import {
   createEventIndex,
   createKeyframedEventIndex,
   computeEventSignature,
+  computeContentSignature,
   TokovoConfig,
 } from "@tokovo/core";
 import { lowerEpisodeWithCapabilities } from "./lowering.js";
@@ -209,6 +210,15 @@ export function prepareTrackEpisode(
   }
 
   const eventSignature = computeEventSignature(sortedEvents);
+  // Camera edits reuse story pixels; snapshots, typing, audio and backgrounds must not.
+  const { cinematics: _cinematics, ...story } = ir;
+  const storySignature = computeContentSignature({
+    ...story,
+    events: sortedEvents,
+    initialWorld,
+    inputProgram,
+    notificationProgram,
+  });
   if (ir.cinematics) {
     const configuredDeviceIds = new Set(ir.devices.map((device) => device.id));
     const missingStageDeviceIds = [
@@ -231,7 +241,7 @@ export function prepareTrackEpisode(
         {
           fps: ir.fps,
           durationInFrames: ir.durationInFrames,
-          storySignature: eventSignature,
+          storySignature,
           ...ir.cinematics,
         },
         options.cameraRegistries ?? createBuiltinCameraRegistries(),

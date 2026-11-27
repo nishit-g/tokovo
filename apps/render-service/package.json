@@ -21,7 +21,9 @@
     "benchmark:reference": "node --import tsx src/cli.ts benchmark",
     "artifact-urls": "node --import tsx src/cli.ts artifact-urls",
     "camera": "node --import tsx src/cli.ts camera",
-    "test": "vitest run"
+    "test": "vitest run",
+    "preview": "node --enable-source-maps --import tsx src/cli.ts preview",
+    "inspect": "node --enable-source-maps --import tsx src/cli.ts inspect"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1028.0",

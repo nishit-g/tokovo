@@ -1,23 +1,20 @@
 import { defineEpisode } from "../types/index.js";
-import { episode } from "@tokovo/dsl";
 import { WhatsAppTrackBuilder } from "@tokovo/apps-whatsapp";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "render-service-smoke",
     title: "Render Service Smoke",
     category: "test",
     catalogType: "test",
     visibility: "internal",
     tags: ["test", "smoke", "render-service"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 150,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "5s",
   },
-  build: () =>
-    episode("render-service-smoke", { fps: 30, duration: "5s" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
       })
@@ -32,6 +29,5 @@ export default defineEpisode({
           wa.at("0.6s").receive("Ops", "Render service smoke test");
           wa.at("2.2s").send("Smoke render completed.", {});
         },
-      )
-      .build(),
-});
+      ),
+);

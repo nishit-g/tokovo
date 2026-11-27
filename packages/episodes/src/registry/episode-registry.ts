@@ -66,7 +66,7 @@ export class EpisodeRegistry {
 
   /**
    * Register an episode.
-   * Called automatically by defineEpisode().
+   * Registration is explicit; defineEpisode() only creates the definition.
    */
   register(episode: EpisodeDefinition): void {
     const validated = validateEpisodeForRegistry(episode);

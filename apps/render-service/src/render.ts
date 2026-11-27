@@ -8,7 +8,10 @@ import {
   writeRenderMetadata,
   type RenderArtifactMetadata,
 } from "./artifacts";
-import { createR2ArtifactUploadTargets, uploadRenderArtifactsToR2 } from "./storage";
+import {
+  createR2ArtifactUploadTargets,
+  uploadRenderArtifactsToR2,
+} from "./storage";
 import { releaseCompositionId } from "./constants";
 import {
   createRenderServiceError,
@@ -39,6 +42,8 @@ export type RenderEpisodeOptions = {
    */
   renderData?: EpisodeRenderData;
   cameraPlanId?: string;
+  /** Local previews must never upload to configured artifact storage. */
+  localOnly?: boolean;
   /** Inclusive source frames for deterministic chunks and release probes. */
   frameRange?: [number, number];
   onProgress?: (event: RenderProgressEvent) => void | Promise<void>;
@@ -141,7 +146,10 @@ export async function renderEpisodeArtifact(
     profile: profile.id,
     sourceSignature: options.renderData?.sourceSignature,
   });
-  if (options.renderData && options.renderData.episodeId !== options.episodeId) {
+  if (
+    options.renderData &&
+    options.renderData.episodeId !== options.episodeId
+  ) {
     throw createRenderServiceError({
       code: "RENDER_DATA_EPISODE_MISMATCH",
       stage: "bootstrap",
@@ -182,7 +190,9 @@ export async function renderEpisodeArtifact(
       diagnosticRange[0],
       Math.floor((diagnosticRange[0] + diagnosticRange[1]) / 2),
       diagnosticRange[1],
-    ].filter((frame, index, frames) => frame >= 0 && frames.indexOf(frame) === index);
+    ].filter(
+      (frame, index, frames) => frame >= 0 && frames.indexOf(frame) === index,
+    );
     const explanations = await Promise.all(
       camera.program.outputs.flatMap((output) =>
         representativeFrames.map((frame) =>
@@ -213,7 +223,9 @@ export async function renderEpisodeArtifact(
     await fs.writeFile(
       paths.cameraTracePath,
       `${explanations
-        .map((explanation) => JSON.stringify({ kind: "explain", ...explanation }))
+        .map((explanation) =>
+          JSON.stringify({ kind: "explain", ...explanation }),
+        )
         .join("\n")}\n`,
       "utf8",
     );
@@ -257,7 +269,9 @@ export async function renderEpisodeArtifact(
         },
       },
     });
-    const uploadTargets = createR2ArtifactUploadTargets(paths.storagePrefix);
+    const uploadTargets = options.localOnly
+      ? null
+      : createR2ArtifactUploadTargets(paths.storagePrefix);
     const artifactRecord = createArtifactRecord({
       paths,
       sizeBytes,
@@ -272,14 +286,18 @@ export async function renderEpisodeArtifact(
       fps: renderOutput.composition.fps,
       width: renderOutput.composition.width,
       height: renderOutput.composition.height,
-      durationInFrames: renderOutput.sourceFrameRange[1] - renderOutput.sourceFrameRange[0] + 1,
+      durationInFrames:
+        renderOutput.sourceFrameRange[1] - renderOutput.sourceFrameRange[0] + 1,
       sourceFrameRange: renderOutput.sourceFrameRange,
       sourceSignature: renderOutput.sourceSignature,
       bundleSourceSignature: renderOutput.bundleSourceSignature,
       camera,
       projectionMode: "render",
       cameraQuality: renderOutput.cameraQuality ?? null,
-      renderCache: "renderCache" in renderOutput ? (renderOutput.renderCache ?? null) : null,
+      renderCache:
+        "renderCache" in renderOutput
+          ? (renderOutput.renderCache ?? null)
+          : null,
       artifact: artifactRecord,
       timingMs: {
         preflight: preflightMs,
@@ -313,10 +331,14 @@ export async function renderEpisodeArtifact(
     });
 
     if (uploadTargets) {
-      await logger.info("storage.upload.start", "Uploading render artifacts to R2", {
-        bucket: uploadTargets.bucket,
-        keyPrefix: uploadTargets.keyPrefix,
-      });
+      await logger.info(
+        "storage.upload.start",
+        "Uploading render artifacts to R2",
+        {
+          bucket: uploadTargets.bucket,
+          keyPrefix: uploadTargets.keyPrefix,
+        },
+      );
       await uploadRenderArtifactsToR2({
         videoFilePath: paths.videoPath,
         posterFilePath: paths.posterPath,
@@ -328,13 +350,17 @@ export async function renderEpisodeArtifact(
         cameraTraceFilePath: paths.cameraTracePath,
         targets: uploadTargets,
       });
-      await logger.info("storage.upload.done", "Uploaded render artifacts to R2", {
-        bucket: uploadTargets.bucket,
-        keyPrefix: uploadTargets.keyPrefix,
-        videoUrl: uploadTargets.video.publicUrl,
-        posterUrl: uploadTargets.poster.publicUrl,
-        metadataUrl: uploadTargets.metadata.publicUrl,
-      });
+      await logger.info(
+        "storage.upload.done",
+        "Uploaded render artifacts to R2",
+        {
+          bucket: uploadTargets.bucket,
+          keyPrefix: uploadTargets.keyPrefix,
+          videoUrl: uploadTargets.video.publicUrl,
+          posterUrl: uploadTargets.poster.publicUrl,
+          metadataUrl: uploadTargets.metadata.publicUrl,
+        },
+      );
     }
 
     await logger.info("render.done", "Render completed", {

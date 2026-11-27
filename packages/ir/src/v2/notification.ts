@@ -5,11 +5,7 @@
  * resolves delivery policy, lifecycle, grouping, privacy and presentation.
  */
 
-export type NotificationInterruptionLevelIR =
-  | "passive"
-  | "active"
-  | "timeSensitive"
-  | "critical";
+export type NotificationInterruptionLevelIR = "passive" | "active" | "timeSensitive" | "critical";
 
 export type NotificationPrivacyIR = "public" | "private" | "sensitive";
 export interface NotificationVisualTokensIR {
@@ -152,6 +148,7 @@ export interface NotificationInteractionIR {
 
 /** Compile-time sink exposed to app lowerers. It never mutates runtime state. */
 export interface NotificationIntentEmitter {
+  appSnapshots?: readonly import("./episode-ir.js").AppSnapshotEntry[];
   emitNotification(intent: NotificationIntentIR): void;
   emitNotificationInteraction(interaction: NotificationInteractionIR): void;
 }

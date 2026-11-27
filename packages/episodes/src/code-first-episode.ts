@@ -12,6 +12,7 @@ import {
   type SnapchatTrackBuilder,
 } from "@tokovo/apps-snapchat";
 import { createTeamsTrackBuilder, TeamsTrackBuilder } from "@tokovo/apps-teams";
+import type { TeamsSnapshot } from "@tokovo/apps-teams/contract";
 import {
   createWhatsAppTrackBuilder,
   type WhatsAppTrackBuilder,
@@ -33,6 +34,7 @@ import {
 import type {
   InputCadenceIR,
   InputScriptStepIR,
+  StructuredTextInputOptions,
   TrackEpisodeConfig,
 } from "@tokovo/ir";
 import {
@@ -104,24 +106,20 @@ interface StructuredInputIntent {
   fieldId: string;
   submitFrame: number;
   text: string;
-  input: WhatsAppSendInputIntent["input"] | XInputIntent["input"];
+  input: StructuredTextInputOptions;
 }
 
-function addStructuredInputSession(
-  ep: EpisodeBuilder,
+export function resolveInputTiming(
+  text: string,
+  input: StructuredInputIntent["input"],
   fps: number,
-  intent: StructuredInputIntent,
-  appId: "app_whatsapp" | "app_x",
-  errorPrefix: "WHATSAPP" | "X",
-  returnKey: "return" | "send",
-): void {
-  const { input, submitFrame, text } = intent;
+) {
   const locale = input.keyboard?.locale ?? input.locale ?? "en-US";
   const typedText = input.correction?.typed ?? text;
   const typedGraphemes = splitGraphemes(typedText, locale);
   if (typedGraphemes.length === 0) {
     throw new Error(
-      `${errorPrefix}_INPUT_EMPTY: a structured input send requires text.`,
+      `INPUT_INPUT_EMPTY: a structured input send requires text.`,
     );
   }
 
@@ -146,8 +144,8 @@ function addStructuredInputSession(
       durationFrames - focusLeadFrames - correctionFixedFrames;
     if (pacingBudget < pacedOperations) {
       throw new Error(
-        `${errorPrefix}_INPUT_TIMING_OVERFLOW: ${durationFrames} frames cannot fit ` +
-          `${pacedOperations} edit operations before the send at frame ${submitFrame}.`,
+        `INPUT_INPUT_TIMING_OVERFLOW: ${durationFrames} frames cannot fit ` +
+          `${pacedOperations} edit operations.`,
       );
     }
     cadence = {
@@ -173,6 +171,34 @@ function addStructuredInputSession(
           (cadence.framesPerGrapheme ?? Math.max(1, Math.round(0.115 * fps)))
         : 0);
   }
+
+  return {
+    locale,
+    typedText,
+    typedGraphemes,
+    correctionPauseFrames,
+    cadence,
+    durationFrames,
+  };
+}
+
+function addStructuredInputSession(
+  ep: EpisodeBuilder,
+  fps: number,
+  intent: StructuredInputIntent,
+  appId: "app_whatsapp" | "app_x" | "app_imessage",
+  errorPrefix: "WHATSAPP" | "X" | "IMESSAGE",
+  returnKey: "return" | "send",
+): void {
+  const { input, submitFrame, text } = intent;
+  const {
+    locale,
+    typedText,
+    typedGraphemes,
+    correctionPauseFrames,
+    cadence,
+    durationFrames,
+  } = resolveInputTiming(text, input, fps);
 
   const startFrame = submitFrame - durationFrames;
   if (startFrame < 0) {
@@ -270,11 +296,38 @@ function addXInputSession(
   );
 }
 
+export interface AuthoringSource {
+  file: string;
+  line: number;
+  column: number;
+}
+
+export interface ScheduleEntry {
+  source?: AuthoringSource;
+  scene: string;
+  action: string;
+  start: number;
+  visible?: number;
+  end: number;
+  timing: "auto" | "pinned";
+  kind?: "action" | "scene" | "camera" | "caption" | "voice" | "audio";
+  app?: string;
+  breakdown?: {
+    typing: number;
+    waiting: number;
+    settling: number;
+    reading: number;
+  };
+  reason?: string;
+}
 export type CodeFirstEpisodeBuilder = EpisodeBuilder & {
+  schedule: ScheduleEntry[];
+  captureSource?: () => AuthoringSource | undefined;
+  recordSchedule(entry: ScheduleEntry): void;
   scene: (
     id: string,
-    options: SceneOptions,
     fn: (scene: SceneBuilder) => void,
+    options?: SceneOptions,
   ) => CodeFirstEpisodeBuilder;
   whatsapp: (
     deviceId: string,
@@ -311,21 +364,48 @@ export type CodeFirstEpisodeBuilder = EpisodeBuilder & {
   ) => CodeFirstEpisodeBuilder;
 };
 
-export function episode(
+export function createEpisodeBuilder(
   id: string,
-  config: TrackEpisodeConfig,
+  config: TrackEpisodeConfig & {
+    pacing?: import("./creator-language.js").PacingOptions;
+    clock?: number;
+  },
 ): CodeFirstEpisodeBuilder {
   const ep = baseEpisode(id, config) as CodeFirstEpisodeBuilder;
+  ep.schedule = [];
+  ep.recordSchedule = (entry) => {
+    const source = ep.captureSource?.();
+    ep.schedule.push(source ? { ...entry, source } : entry);
+  };
   const sceneIds = new Set<string>();
 
-  ep.scene = (sceneId, options, fn) => {
-    if (sceneIds.has(sceneId)) {
+  let sceneEnd = 0;
+  ep.scene = (sceneId, fn, options = {}) => {
+    const normalizedId = sceneId
+      .replace(/[^a-zA-Z0-9_-]+/g, "-")
+      .replace(/^-|-$/g, "");
+    if (sceneIds.has(normalizedId)) {
       throw new Error(
         `Scene id "${sceneId}" is already used in episode "${id}"`,
       );
     }
-    createScene(ep, sceneId, options, config.fps, fn);
-    sceneIds.add(sceneId);
+    sceneIds.add(normalizedId);
+    sceneEnd = Math.max(
+      sceneEnd,
+      createScene(
+        ep,
+        sceneId,
+        {
+          ...options,
+          at: options.at ?? sceneEnd,
+          pacing: { ...config.pacing, ...options.pacing },
+          clock: options.clock ?? config.clock,
+        },
+        config.fps,
+        fn,
+      ),
+    );
+    ep.extendTo(sceneEnd);
     return ep;
   };
 
@@ -352,6 +432,15 @@ export function episode(
           deviceId,
           conversationId,
           getOrder,
+          (intent) =>
+            addStructuredInputSession(
+              ep,
+              config.fps,
+              intent,
+              "app_imessage",
+              "IMESSAGE",
+              "send",
+            ),
         ),
       fn,
     ) as CodeFirstEpisodeBuilder;
@@ -386,7 +475,17 @@ export function episode(
   ep.teams = (deviceId, fn) =>
     ep.track(
       "app_teams",
-      (getOrder) => createTeamsTrackBuilder(config.fps, deviceId, getOrder),
+      (getOrder) =>
+        createTeamsTrackBuilder(
+          config.fps,
+          deviceId,
+          getOrder,
+          (
+            ep.getAppSnapshot("app_teams", deviceId) as
+              | TeamsSnapshot
+              | undefined
+          )?.currentUserId,
+        ),
       fn,
     ) as CodeFirstEpisodeBuilder;
 

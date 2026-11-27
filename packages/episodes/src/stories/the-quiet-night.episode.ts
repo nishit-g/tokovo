@@ -1,6 +1,9 @@
-import { cameraSubject, cinematicProgram, cinematicShot as shot } from "@tokovo/dsl";
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import {
+  cameraSubject,
+  cinematicProgram,
+  cinematicShot as shot,
+} from "@tokovo/dsl";
+import { defineEpisode } from "../authoring.js";
 
 const id = "the-quiet-night";
 const duration = 900;
@@ -15,18 +18,61 @@ const camera = cinematicProgram(
     stage: {
       width: 1080,
       height: 1920,
-      devices: [{ deviceId: "phone", x: 220, y: 220, width: 640, height: 1390, zIndex: 10 }],
+      devices: [
+        {
+          deviceId: "phone",
+          x: 220,
+          y: 220,
+          width: 640,
+          height: 1390,
+          zIndex: 10,
+        },
+      ],
     },
   },
   (cinema) =>
     cinema.planFamily({
-      plans: [{ id: "rally" }, { id: "reading-room" }, { id: "cinematic", default: true }],
+      plans: [
+        { id: "rally" },
+        { id: "reading-room" },
+        { id: "cinematic", default: true },
+      ],
       framings: {
-        phone: { position: [0.5, 0.5], fill: 0.96, mode: "contain", padding: 12, max: 1.3 },
-        receipt: { position: [0.5, 0.43], fill: 0.95, mode: "width", padding: 24, max: 1.55 },
-        incoming: { position: [0.35, 0.67], mode: "width", fill: 0.9, min: 1.9, max: 1.9 },
-        outgoing: { position: [0.65, 0.67], mode: "width", fill: 0.9, min: 1.9, max: 1.9 },
-        banner: { position: [0.5, 0.3], mode: "width", fill: 0.9, padding: 20, max: 1.65 },
+        phone: {
+          position: [0.5, 0.5],
+          fill: 0.96,
+          mode: "contain",
+          padding: 12,
+          max: 1.3,
+        },
+        receipt: {
+          position: [0.5, 0.43],
+          fill: 0.95,
+          mode: "width",
+          padding: 24,
+          max: 1.55,
+        },
+        incoming: {
+          position: [0.35, 0.67],
+          mode: "width",
+          fill: 0.9,
+          min: 1.9,
+          max: 1.9,
+        },
+        outgoing: {
+          position: [0.65, 0.67],
+          mode: "width",
+          fill: 0.9,
+          min: 1.9,
+          max: 1.9,
+        },
+        banner: {
+          position: [0.5, 0.3],
+          mode: "width",
+          fill: 0.9,
+          padding: 20,
+          max: 1.65,
+        },
       },
       outputs: [
         {
@@ -110,8 +156,16 @@ const camera = cinematicProgram(
                   framing: "hold",
                 }),
               shot("open-the-receipt", 33, wa.body).frame("phone").cut(),
-              shot("caught-in-public", 120, x.entity("tweet", "karaoke", "body"))
-                .frame("receipt", { position: [0.65, 0.43], min: 1.8, max: 1.8 })
+              shot(
+                "caught-in-public",
+                120,
+                x.entity("tweet", "karaoke", "body"),
+              )
+                .frame("receipt", {
+                  position: [0.65, 0.43],
+                  min: 1.8,
+                  max: 1.8,
+                })
                 .direct({
                   entrance: { type: "minimum-jerk", durationFrames: 24 },
                   source: "freeze",
@@ -127,22 +181,32 @@ const camera = cinematicProgram(
                   framing: "hold",
                 }),
               shot("back-to-the-chat", 30, wa.body).frame("phone").cut(),
-              shot("nice-library", 90, wa.entity("message", "nice-library", "bubble"))
+              shot(
+                "nice-library",
+                90,
+                wa.entity("message", "nice-library", "bubble"),
+              )
                 .frame("outgoing")
                 .direct({ entrance: { type: "cut" }, framing: "hold" }),
-              shot("the-punchline", 90, wa.entity("message", "singing", "bubble"))
+              shot(
+                "the-punchline",
+                90,
+                wa.entity("message", "singing", "bubble"),
+              )
                 .frame("incoming")
                 .direct({ entrance: { type: "cut" }, framing: "hold" })
                 .pushIn(1.06, 24, 78),
-            ].map((take) => take.when("rally", false).when("reading-room", false)),
+            ].map((take) =>
+              take.when("rally", false).when("reading-room", false),
+            ),
           ],
         },
       ],
     }),
 );
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id,
     title: "The Quiet Night",
     description:
@@ -152,10 +216,13 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 85,
     tags: ["story", "comedy", "camera", "whatsapp", "x", "notifications"],
+    format: "1080x1920",
+    fps: 30,
+    duration: "30s",
+    seed: "quiet-night-v1",
   },
-  config: { format: "1080x1920", durationInFrames: duration, apps: ["app_whatsapp", "app_x"] },
-  build: () =>
-    episode(id, { fps: 30, duration: "30s", title: "The Quiet Night", seed: "quiet-night-v1" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -266,16 +333,31 @@ export default defineEpisode({
         },
         { version: 2 },
       )
-      .view("app_x", "phone", { schemaVersion: 2, screen: "timeline" }, { version: 2 })
+      .view(
+        "app_x",
+        "phone",
+        { schemaVersion: 2, screen: "timeline" },
+        { version: 2 },
+      )
       .whatsapp("phone", "sam", (chat) => {
         chat.switchTo("sam", "0s");
-        chat.at("2.4s").send("You said that last time.", { messageId: "last-time" });
-        chat.at("5.2s").receive("Sam", "I'm at a library.", { messageId: "library" });
+        chat
+          .at("2.4s")
+          .send("You said that last time.", { messageId: "last-time" });
+        chat
+          .at("5.2s")
+          .receive("Sam", "I'm at a library.", { messageId: "library" });
         chat.at("8s").send("At 9:30 on a Friday?", { messageId: "palace" });
-        chat.at("10.8s").receive("Sam", "Modern library.", { messageId: "modern" });
-        chat.at("21.2s").receive("Sam", "Please don't open X.", { messageId: "dont-open" });
+        chat
+          .at("10.8s")
+          .receive("Sam", "Modern library.", { messageId: "modern" });
+        chat
+          .at("21.2s")
+          .receive("Sam", "Please don't open X.", { messageId: "dont-open" });
         chat.at("23.6s").send("Nice library.", { messageId: "nice-library" });
-        chat.at("26.6s").receive("Sam", "The books are singing.", { messageId: "singing" });
+        chat
+          .at("26.6s")
+          .receive("Sam", "The books are singing.", { messageId: "singing" });
         chat.at("29s").react("singing", "😂");
       })
       .x("phone", (social) => {
@@ -298,6 +380,5 @@ export default defineEpisode({
           type: "CONVERSATION_OPENED",
           payload: { conversationId: "sam" },
         });
-      })
-      .build(),
-});
+      }),
+);

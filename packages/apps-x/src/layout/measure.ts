@@ -17,6 +17,11 @@ export function wrapXText(
   if (cached) return cached;
   const lines: string[] = [];
   for (const paragraph of text.split("\n")) {
+    const trimmed = paragraph.trim();
+    if (measureBodyText(trimmed, size, family) <= width) {
+      lines.push(trimmed);
+      continue;
+    }
     let line = "";
     for (const word of paragraph.split(/(\s+)/u)) {
       if (line && measureBodyText(line + word, size, family) > width) {

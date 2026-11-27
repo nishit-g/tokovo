@@ -55,7 +55,7 @@ The root script currently runs:
 7. render-determinism policy lint;
 8. solution typecheck;
 9. episode/workspace validation;
-10. package tests;
+10. package tests, with one Turbo task at a time so wall-clock performance budgets do not compete with other package builds/tests;
 11. workspace builds;
 12. independent render-determinism proof;
 13. render-service smoke test;

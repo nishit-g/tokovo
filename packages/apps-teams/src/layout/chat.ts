@@ -7,6 +7,7 @@ import type {
 } from "@tokovo/core";
 import {
   selectActiveTypingUserIds,
+  selectActiveThread,
   selectTeamsState,
   selectVisibleMessages,
 } from "../selectors/index.js";
@@ -19,18 +20,19 @@ function semantic(regions: Record<string, SemanticRegion>, groups: Record<string
   return { regions, groups };
 }
 
-function estimateBubbleHeight(text: string, hasReply: boolean): number {
-  const lineCount = Math.max(1, Math.ceil(text.length / 26));
-  return 30 + lineCount * 20 + (hasReply ? 30 : 0);
-}
+import { teamsMessageGeometry } from "./message.js";
 
 export function computeTeamsChatLayout(ctx: LayoutContext): ChatLayoutState {
   const state = selectTeamsState(ctx.world, ctx.activeDeviceId);
   const { viewportWidth: width, viewportHeight: height, appViewport } = ctx;
   const messages = state ? selectVisibleMessages(state) : [];
-  const headerHeight = appViewport.interactiveInsets.top + 56;
-  const composerHeight = 76 + appViewport.interactiveInsets.bottom;
-  const contentTop = headerHeight + 8;
+  const typingIds = state
+    ? selectActiveTypingUserIds(state).filter((id) => id !== state.currentUserId)
+    : [];
+  const headerHeight = appViewport.interactiveInsets.top + 72;
+  const composerHeight =
+    146 + (typingIds.length ? 36 : 0) + 52 + appViewport.interactiveInsets.bottom;
+  const contentTop = headerHeight;
   const contentBottom = composerHeight;
   const messageLayouts: Record<string, ChatMessageLayout> = {};
   const regions: Record<string, SemanticRegion> = {
@@ -64,15 +66,24 @@ export function computeTeamsChatLayout(ctx: LayoutContext): ChatLayoutState {
     theirs: [],
   };
 
-  let y = contentTop + 8;
+  let y =
+    contentTop +
+    12 +
+    74 +
+    12 +
+    26 +
+    12 +
+    (state && selectActiveThread(state)?.unreadCount ? 40 : 0);
   let lastMessageId: string | undefined;
   for (const message of messages) {
-    const heightEstimate = estimateBubbleHeight(message.text, Boolean(message.replyToMessageId));
-    const bubbleWidth = Math.min(
-      width * 0.74,
-      Math.max(168, message.text.length * 5.5 + (message.replyToMessageId ? 24 : 0)),
+    const geometry = teamsMessageGeometry(
+      message,
+      width,
+      message.replyToMessageId ? state?.messages[message.replyToMessageId]?.text : undefined,
     );
-    const x = message.isFromMe ? width - bubbleWidth - 28 : 28;
+    const heightEstimate = geometry.height;
+    const bubbleWidth = geometry.width;
+    const x = message.isFromMe ? width - bubbleWidth - 54 : 54;
     const messageRect = rect(x, y, bubbleWidth, heightEstimate);
     messageLayouts[message.id] = {
       id: message.id,
@@ -96,35 +107,33 @@ export function computeTeamsChatLayout(ctx: LayoutContext): ChatLayoutState {
     groups.message.push(regionId);
     groups[message.isFromMe ? "mine" : "theirs"].push(regionId);
     lastMessageId = message.id;
-    y += heightEstimate + 14;
+    y += heightEstimate + geometry.reactionHeight + 12;
   }
 
-  const typingIds = state ? selectActiveTypingUserIds(state) : [];
-  const typingLayout =
-    typingIds.length > 0
-      ? {
-          y,
-          height: 34,
-          opacity: 1,
-          rect: rect(24, y, 180, 34),
-        }
-      : null;
-
-  if (typingLayout?.rect) {
-    regions.teams_typing_indicator = {
-      id: "teams_typing_indicator",
-      rect: typingLayout.rect,
-      tags: ["typing", "overlay"],
-    };
+  const scrollY = Math.max(0, y + 4 - (height - composerHeight));
+  for (const message of Object.values(messageLayouts)) {
+    message.y -= scrollY;
+    // The semantic region shares this rectangle with the renderer.
+    if (message.rect) message.rect.y -= scrollY;
   }
+  regions.teams_thread_context = {
+    id: "teams_thread_context",
+    rect: rect(16, contentTop + 12 - scrollY, width - 32, 74),
+    tags: ["context"],
+  };
+  regions.teams_thread_date = {
+    id: "teams_thread_date",
+    rect: rect(16, contentTop + 98 - scrollY, width - 32, 26),
+    tags: ["date"],
+  };
 
   return {
     kind: "CHAT",
-    scrollY: 0,
+    scrollY,
     contentHeight: Math.max(height, y + composerHeight),
     isAtBottom: true,
     messageLayouts,
-    typingLayout,
+    typingLayout: null,
     meta: {
       lastMessageId,
       isGroupChat: Boolean(state?.activeThreadId),

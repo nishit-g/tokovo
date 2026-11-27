@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "linkedin-theme-storybook-v2",
     title: "LinkedIn Theme Storybook V2",
     description:
@@ -14,20 +13,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 320,
     tags: ["linkedin", "theme", "storybook", "profile", "messages"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1050,
-    apps: ["app_linkedin"],
+    fps: 30,
+    duration: "35s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T08:00:00Z").getTime();
 
-    return episode("linkedin-theme-storybook-v2", {
-      fps: 30,
-      duration: "35s",
-      title: "LinkedIn Theme Storybook V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_linkedin",
         os: {
@@ -122,7 +115,6 @@ export default defineEpisode({
           text: "Good. The whole point is warmth without losing seriousness.",
           createdAt: baseTs + 10000,
         });
-      })
-      .build();
+      });
   },
-});
+);

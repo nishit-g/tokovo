@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "notification-center-exhaustive",
     title: "Notification Center Exhaustive",
     description:
@@ -18,18 +17,12 @@ export default defineEpisode({
       "panel",
       "stacking",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 930,
-    apps: ["app_whatsapp", "app_instagram", "app_teams", "app_linkedin"],
+    fps: 30,
+    duration: "31s",
   },
-  build: () =>
-    episode("notification-center-exhaustive", {
-      fps: 30,
-      duration: "31s",
-      title: "Notification Center Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         screenRecording: true,
@@ -132,6 +125,5 @@ export default defineEpisode({
         notifications.at("20.0s").openCenter();
         notifications.at("23.0s").clearAll();
         notifications.at("24.0s").closeCenter();
-      })
-      .build(),
-});
+      }),
+);

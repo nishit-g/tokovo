@@ -1,10 +1,9 @@
 import { OSDirectorPlugin } from "@tokovo/compiler";
 import { dmTarget, threadTarget } from "@tokovo/apps-teams";
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "teams-flagship-v2",
     title: "Teams Flagship V2",
     description:
@@ -15,18 +14,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 500,
     tags: ["teams", "flagship", "channels", "threads", "dm", "call"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1320,
-    apps: ["app_teams"],
+    fps: 30,
+    duration: "44s",
   },
-  build: () =>
-    episode("teams-flagship-v2", {
-      fps: 30,
-      duration: "44s",
-      title: "Teams Flagship V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_teams",
         os: {
@@ -133,6 +126,5 @@ export default defineEpisode({
         });
         teams.at("20.4s").endCall("teams_flagship_call_v2");
       })
-      .use(new OSDirectorPlugin({ deviceId: "phone" }))
-      .build(),
-});
+      .use(new OSDirectorPlugin({ deviceId: "phone" })),
+);

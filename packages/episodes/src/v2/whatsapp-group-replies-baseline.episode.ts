@@ -1,22 +1,19 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "v2-whatsapp-group-replies-baseline",
     title: "V2 Baseline: WhatsApp Group Banter",
     description:
       "Baseline episode for banter pacing in a group chat: fast arrivals, typing tension, reaction beats, and camera that follows the current punchline.",
     category: "showcase",
     tags: ["v2", "whatsapp", "group", "banter", "camera", "keyboard"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 900,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "30s",
   },
-  build: () =>
-    episode("v2-whatsapp-group-replies-baseline", { fps: 30, duration: "30s" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         installedApps: ["app_whatsapp"],
@@ -75,6 +72,5 @@ export default defineEpisode({
         // Punchline beat: let it land
         wa.at("10.0s").receive("Omar", "audacity got a blue check now 😭");
         wa.at("12.2s").receive("Tina", "Someone tag his mom.");
-      })
-      .build(),
-});
+      }),
+);

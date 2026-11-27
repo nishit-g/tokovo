@@ -238,13 +238,13 @@ export class SnapchatTrackBuilder {
 
     at(time: string | number): SnapchatPointBuilder {
         this._currentFrame =
-            typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+            parseTimeToFrames(time, this._fps);
         return this._point();
     }
 
     span(start: string | number, _end: string | number): SnapchatPointBuilder {
         const startFrame =
-            typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
+            parseTimeToFrames(start, this._fps);
         this._currentFrame = startFrame;
         return new SnapchatPointBuilder(
             startFrame,
@@ -258,7 +258,7 @@ export class SnapchatTrackBuilder {
 
     switchTo(conversationId: string, time: string | number) {
         this._currentFrame =
-            typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+            parseTimeToFrames(time, this._fps);
         this._conversationId = conversationId;
         this._point().openConversation(conversationId);
         return this;

@@ -676,11 +676,12 @@ The UI does not silently fetch live WhatsApp data or invent missing assets.
 ## 16. Authoring Example
 
 ```ts
-episode("whatsapp-example", {
+defineEpisode({
+  id: "whatsapp-example",
   fps: 30,
   duration: "24s",
   title: "The Deploy",
-})
+}, story => story
   .device("phone", "iphone16", {
     app: "app_whatsapp",
     appearance: "dark",
@@ -724,7 +725,7 @@ episode("whatsapp-example", {
     });
 
     whatsapp.at("8.0s").react("staging-question", "💀");
-  });
+  }));
 ```
 
 Important characteristics:

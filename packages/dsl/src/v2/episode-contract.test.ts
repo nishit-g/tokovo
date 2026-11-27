@@ -61,6 +61,24 @@ describe("DSL contract + determinism", () => {
     expect(normalizeTrackEpisodeIR(a)).toEqual(normalizeTrackEpisodeIR(b));
   });
 
+  it("reserves finite overlay tails and rejects truncation by a fixed duration", () => {
+    const build = (duration: string) =>
+      episode("overlay-tail", { fps: 30, duration })
+        .overlay((overlay) => overlay.span("1s", "3s").caption("Read this"))
+        .build();
+    expect(build("auto").durationInFrames).toBe(90);
+    expect(() => build("2s")).toThrow(/requires 90 frames.*fixed duration is 60/);
+    expect(build("3s").durationInFrames).toBe(90);
+  });
+
+  it("treats span ends as exclusive boundaries", () => {
+    const ir = episode("span-end", { fps: 30, duration: "3s" })
+      .section("scene", "0s", "3s")
+      .audio((audio) => audio.span("0s", "3s").bgm("/music.mp3"))
+      .build();
+    expect(ir.durationInFrames).toBe(90);
+  });
+
   it("preserves the episode seed in the built IR", () => {
     const ir = episode("seeded", {
       fps: 30,

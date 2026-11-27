@@ -1,3 +1,4 @@
+import type { StructuredTextInputOptions } from "@tokovo/ir";
 import { parseTimeToFrames } from "@tokovo/dsl";
 import { IMESSAGE_APP_ID } from "../constants.js";
 import type {
@@ -30,7 +31,18 @@ function createConversationId(frame: number, order: number) {
   return `conv-${frame}-${order}`;
 }
 
+export interface IMessageInputIntent {
+  deviceId: string;
+  fieldId: "composer";
+  submitFrame: number;
+  text: string;
+  input: StructuredTextInputOptions;
+}
+
+type AddIMessageInputIntent = (intent: IMessageInputIntent) => void;
+
 export interface SendMessageInput {
+  input?: StructuredTextInputOptions;
   sentAt?: number;
   deliveredAt?: number;
   readAt?: number;
@@ -106,7 +118,8 @@ export class IMessagePointBuilder {
     private _events: IMessageTrackEvent[],
     private _getOrder: GetDeclarationOrder,
     private _setConversationId?: (id: string) => void,
-  ) { }
+    private _addInputIntent?: AddIMessageInputIntent,
+  ) {}
 
   private _push<T extends IMessageTrackEvent["type"]>(
     type: T,
@@ -163,6 +176,19 @@ export class IMessagePointBuilder {
   }
 
   sendMessage(input: SendMessageInput) {
+    if (input.input) {
+      if (!this._addInputIntent)
+        throw new Error(
+          "IMESSAGE_INPUT_UNAVAILABLE: use the episode iMessage track to author structured input",
+        );
+      this._addInputIntent({
+        deviceId: this._deviceId,
+        fieldId: "composer",
+        submitFrame: this._frame,
+        text: input.text ?? "",
+        input: input.input,
+      });
+    }
     this._push("IMESSAGE_MESSAGE_SEND", (order) => ({
       conversationId: this._conversationId,
       text: input.text,
@@ -195,18 +221,11 @@ export class IMessagePointBuilder {
     this.sendMessage({ text, ...options });
   }
 
-  receive(
-    from: string,
-    text: string,
-    options?: Omit<ReceiveMessageInput, "from" | "text">,
-  ) {
+  receive(from: string, text: string, options?: Omit<ReceiveMessageInput, "from" | "text">) {
     this.receiveMessage({ from, text, ...options });
   }
 
-  sendMedia(
-    attachments: IMessageAttachment[],
-    options?: Omit<SendMessageInput, "attachments">,
-  ) {
+  sendMedia(attachments: IMessageAttachment[], options?: Omit<SendMessageInput, "attachments">) {
     this.sendMessage({ attachments, ...options });
   }
 
@@ -443,7 +462,17 @@ export class IMessagePointBuilder {
   }
 
   /** Trigger screen effect */
-  screenEffect(effect: "balloons" | "confetti" | "lasers" | "fireworks" | "celebration" | "echo" | "spotlight" | "love") {
+  screenEffect(
+    effect:
+      | "balloons"
+      | "confetti"
+      | "lasers"
+      | "fireworks"
+      | "celebration"
+      | "echo"
+      | "spotlight"
+      | "love",
+  ) {
     this._push("IMESSAGE_SCREEN_EFFECT", {
       effect,
       conversationId: this._conversationId,
@@ -461,6 +490,7 @@ export class IMessageTrackBuilder {
     private _deviceId: string,
     conversationId: string,
     private _getOrder: GetDeclarationOrder,
+    private _addInputIntent?: AddIMessageInputIntent,
   ) {
     this._conversationId = conversationId;
   }
@@ -472,21 +502,21 @@ export class IMessageTrackBuilder {
       this._conversationId,
       this._events,
       this._getOrder,
-      (id) => { this._conversationId = id; },
+      (id) => {
+        this._conversationId = id;
+      },
+      this._addInputIntent,
     );
   }
 
   at(time: string | number): IMessagePointBuilder {
-    this._currentFrame =
-      typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    this._currentFrame = parseTimeToFrames(time, this._fps);
     return this._point();
   }
 
   span(start: string | number, end: string | number): IMessagePointBuilder {
-    const startFrame =
-      typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
-    const endFrame =
-      typeof end === "number" ? end : parseTimeToFrames(end, this._fps);
+    const startFrame = parseTimeToFrames(start, this._fps);
+    const endFrame = parseTimeToFrames(end, this._fps);
     const _duration = Math.max(0, endFrame - startFrame);
     this._currentFrame = startFrame;
     return new IMessagePointBuilder(
@@ -495,7 +525,10 @@ export class IMessageTrackBuilder {
       this._conversationId,
       this._events,
       this._getOrder,
-      (id) => { this._conversationId = id; },
+      (id) => {
+        this._conversationId = id;
+      },
+      this._addInputIntent,
     );
   }
 
@@ -520,7 +553,11 @@ export class IMessageTrackBuilder {
     return this;
   }
 
-  receiveMedia(from: string, attachments: IMessageAttachment[], options?: Omit<ReceiveMessageInput, "attachments" | "from">) {
+  receiveMedia(
+    from: string,
+    attachments: IMessageAttachment[],
+    options?: Omit<ReceiveMessageInput, "attachments" | "from">,
+  ) {
     this._point().receiveMessage({ from, attachments, ...options });
     return this;
   }
@@ -554,6 +591,7 @@ export function createIMessageTrackBuilder(
   deviceId: string,
   conversationId: string,
   getOrder: GetDeclarationOrder,
+  addInputIntent?: AddIMessageInputIntent,
 ) {
-  return new IMessageTrackBuilder(fps, deviceId, conversationId, getOrder);
+  return new IMessageTrackBuilder(fps, deviceId, conversationId, getOrder, addInputIntent);
 }

@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "linkedin-flagship-v2",
     title: "LinkedIn Flagship V2",
     description:
@@ -12,21 +11,22 @@ export default defineEpisode({
     appId: "app_linkedin",
     visibility: "public",
     sortOrder: 300,
-    tags: ["linkedin", "flagship", "feed", "profile", "notifications", "messages"],
-  },
-  config: {
+    tags: [
+      "linkedin",
+      "flagship",
+      "feed",
+      "profile",
+      "notifications",
+      "messages",
+    ],
     format: "1080x1920",
-    durationInFrames: 1260,
-    apps: ["app_linkedin"],
+    fps: 30,
+    duration: "42s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T09:20:00Z").getTime();
 
-    return episode("linkedin-flagship-v2", {
-      fps: 30,
-      duration: "42s",
-      title: "LinkedIn Flagship V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_linkedin",
         os: {
@@ -149,7 +149,6 @@ export default defineEpisode({
           text: "Tone is strong. Cut the fake humility and keep the actual hiring criteria.",
           createdAt: baseTs + 24000,
         });
-      })
-      .build();
+      });
   },
-});
+);

@@ -15,7 +15,7 @@ function runtimeKinds(events: RuntimeEvent[]): string[] {
 }
 
 describe("compiler pipeline guarantees", () => {
-  it("prepares episode-owned cinematics against the story event signature", () => {
+  it("prepares episode-owned cinematics against the full story signature", () => {
     const stageProgram: StageProgramIR = {
       version: 1,
       rootNodeId: "root",
@@ -79,7 +79,7 @@ describe("compiler pipeline guarantees", () => {
       validate: true,
     });
 
-    expect(prepared.cinematics?.storySignature).toBe(prepared.eventSignature);
+    expect(prepared.cinematics?.storySignature).toMatch(/^[a-f0-9]{16}$/);
     expect(prepared.cinematics?.defaultCameraPlanId).toBe("editorial");
     expect(prepared.cinematics?.cameraPrograms[0]?.plan.id).toBe("editorial");
   });

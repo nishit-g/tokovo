@@ -74,6 +74,8 @@ export type { DeviceEventMetaOptions, SfxOverride, TransitionOptions } from "./d
 export { OverlayTrackBuilder, OverlayPointBuilder } from "./overlay-track.js";
 
 export {
+  frames,
+  type Time,
   parseTimeToFrames,
   parseDurationToFrames,
   framesToSeconds,

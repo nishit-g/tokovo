@@ -114,7 +114,6 @@ describe("LinkedIn semantic subjects (layout-driven)", () => {
       "app",
       "li_dm_header",
       "li_dm_thread",
-      "li_dm_focus_message",
       "li_dm_composer",
     ]);
   });

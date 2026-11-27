@@ -67,7 +67,7 @@
     "build:phase1": "pnpm --filter @tokovo/ir build && pnpm --filter @tokovo/dsl build && pnpm --filter @tokovo/compiler build && pnpm --filter @tokovo/episodes build",
     "ci:phase1": "pnpm lint:unsafe:phase1 && pnpm test:phase1 && pnpm test:determinism:phase1 && pnpm build:phase1",
     "verify": "pnpm lint && pnpm typecheck && pnpm validate && pnpm test && pnpm build",
-    "verify:release": "pnpm lint:camera-hard-cut && pnpm lint:visual-editor-hard-cut && pnpm assets:provenance && pnpm lint:packages && pnpm lint:ox && pnpm lint:release && pnpm lint:render-determinism && pnpm -s typecheck:solution && pnpm validate && pnpm test && pnpm build && pnpm test:render-determinism && pnpm render:smoke && pnpm verify:docs",
+    "verify:release": "pnpm lint:camera-hard-cut && pnpm lint:visual-editor-hard-cut && pnpm assets:provenance && pnpm lint:packages && pnpm lint:ox && pnpm lint:release && pnpm lint:render-determinism && pnpm -s typecheck:solution && pnpm validate && pnpm test --concurrency=1 && pnpm build && pnpm test:render-determinism && pnpm render:smoke && pnpm verify:docs",
     "verify:docs": "pnpm typecheck:docs && pnpm --filter docs lint && pnpm test:docs && pnpm build:docs",
     "ci:repo": "pnpm verify:release",
     "validate": "pnpm --filter @tokovo/episodes validate:workspace"

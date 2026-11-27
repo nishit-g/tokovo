@@ -1,4 +1,4 @@
-import { TEAMS_SELF_USER_ID, TEAMS_SCREENS, TEAMS_TABS } from "../constants.js";
+import { TEAMS_SCREENS, TEAMS_TABS } from "../constants.js";
 import type {
   TeamsChannel,
   TeamsDm,
@@ -9,6 +9,12 @@ import type {
 } from "../types/index.js";
 
 export function syncViewMode(state: TeamsState): void {
+  state.conversationId =
+    state.screen === TEAMS_SCREENS.DM_THREAD
+      ? state.activeDmId
+      : state.screen === TEAMS_SCREENS.CHANNEL_THREAD
+        ? state.activeThreadId
+        : undefined;
   switch (state.screen) {
     case TEAMS_SCREENS.DM_THREAD:
     case TEAMS_SCREENS.CHANNEL_THREAD:
@@ -58,11 +64,7 @@ export function ensureUser(
   return created;
 }
 
-export function ensureDm(
-  state: TeamsState,
-  dmId: string,
-  participantIds: string[] = [],
-): TeamsDm {
+export function ensureDm(state: TeamsState, dmId: string, participantIds: string[] = []): TeamsDm {
   if (!state.dms[dmId]) {
     state.dms[dmId] = {
       id: dmId,
@@ -168,11 +170,7 @@ export function setActiveChannel(state: TeamsState, channelId: string): void {
   setSurface(state, TEAMS_SCREENS.CHANNEL_FEED);
 }
 
-export function setActiveThread(
-  state: TeamsState,
-  channelId: string,
-  threadId: string,
-): void {
+export function setActiveThread(state: TeamsState, channelId: string, threadId: string): void {
   ensureChannel(state, channelId);
   ensureThread(state, threadId, { channelId });
   const channel = state.channels[channelId];
@@ -189,7 +187,10 @@ export function setActiveThread(
   setSurface(state, TEAMS_SCREENS.CHANNEL_THREAD);
 }
 
-export function setChatList(state: TeamsState, filter?: TeamsState["ui"]["activeListFilter"]): void {
+export function setChatList(
+  state: TeamsState,
+  filter?: TeamsState["ui"]["activeListFilter"],
+): void {
   state.activeDmId = undefined;
   state.activeChannelId = undefined;
   state.activeThreadId = undefined;
@@ -201,6 +202,6 @@ export function setChatList(state: TeamsState, filter?: TeamsState["ui"]["active
 
 export function defaultSenderName(state: TeamsState, senderId: string, explicit?: string): string {
   if (explicit) return explicit;
-  if (senderId === TEAMS_SELF_USER_ID) return "You";
+  if (senderId === state.currentUserId) return "You";
   return state.users[senderId]?.displayName ?? senderId;
 }

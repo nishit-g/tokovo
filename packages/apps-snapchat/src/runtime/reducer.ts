@@ -50,6 +50,7 @@ function isSnapchatEvent(event: unknown): event is SnapchatReducerEvent {
 }
 
 function syncViewMode(state: SnapchatState): void {
+  state.statusBarTheme = state.currentScreen === "snap_view" ? "dark" : "light";
   switch (state.currentScreen) {
     case "chat":
       state.viewMode = "CHAT";
@@ -154,7 +155,7 @@ function createMessage(params: {
     isSystem: params.isSystem,
     systemType: params.systemType,
     systemText: params.systemText,
-    snapType: params.snapType,
+    snapType: params.snapType ?? (params.attachments?.[0]?.kind === "video" ? "video" : params.attachments?.[0]?.kind === "image" ? "photo" : undefined),
     snapTimer: params.snapTimer,
   };
 }

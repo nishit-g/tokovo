@@ -1,6 +1,9 @@
-import { cameraSubject, cinematicProgram, cinematicShot as shot } from "@tokovo/dsl";
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import {
+  cameraSubject,
+  cinematicProgram,
+  cinematicShot as shot,
+} from "@tokovo/dsl";
+import { defineEpisode } from "../authoring.js";
 
 const baseTime = Date.UTC(2026, 8, 11, 18, 41);
 const duration = 1260;
@@ -13,7 +16,16 @@ const camera = cinematicProgram(
     stage: {
       width: 1080,
       height: 1920,
-      devices: [{ deviceId: "phone", x: 220, y: 220, width: 640, height: 1390, zIndex: 10 }],
+      devices: [
+        {
+          deviceId: "phone",
+          x: 220,
+          y: 220,
+          width: 640,
+          height: 1390,
+          zIndex: 10,
+        },
+      ],
     },
   },
   (cinema) =>
@@ -36,7 +48,14 @@ const camera = cinematicProgram(
           min: 0.6,
           max: 1.4,
         },
-        post: { position: [0.5, 0.46], fill: 0.83, mode: "width", padding: 38, min: 0.6, max: 1.6 },
+        post: {
+          position: [0.5, 0.46],
+          fill: 0.83,
+          mode: "width",
+          padding: 38,
+          min: 0.6,
+          max: 1.6,
+        },
       },
       outputs: [
         {
@@ -44,7 +63,11 @@ const camera = cinematicProgram(
           viewport: { x: 0, y: 0, width: 1080, height: 1920 },
           coveragePolicy: "require-shots",
           compositionProfileId: "hero-device",
-          travel: { mode: "stabilized", subject: wa.body, maxDriftPx: [32, 48] },
+          travel: {
+            mode: "stabilized",
+            subject: wa.body,
+            maxDriftPx: [32, 48],
+          },
           defaultRig: {
             id: "story-phone",
             subject: wa.body,
@@ -59,9 +82,15 @@ const camera = cinematicProgram(
           end: duration,
           shots: [
             shot("the-secret-stacks-up", 195, wa.body).frame("phone").cut(),
-            shot("the-group-realizes", 237, wa.screen).frame("conversation").settle(24),
+            shot("the-group-realizes", 237, wa.screen)
+              .frame("conversation")
+              .settle(24),
             shot("a-public-receipt", 105, wa.body).frame("phone").settle(18),
-            shot("she-created-the-group", 117, x.entity("tweet", "party-post", "card"))
+            shot(
+              "she-created-the-group",
+              117,
+              x.entity("tweet", "party-post", "card"),
+            )
               .frame("post")
               .fallback(x.screen)
               .settle(24)
@@ -70,7 +99,12 @@ const camera = cinematicProgram(
                   mode: "intentional",
                   reason: "Bring the public receipt into readable focus",
                 },
-                frame: { fill: 1, padding: 12, max: 2.2, position: [0.5, 0.42] },
+                frame: {
+                  fill: 1,
+                  padding: 12,
+                  max: 2.2,
+                  position: [0.5, 0.42],
+                },
                 direction: {
                   entrance: { type: "minimum-jerk", durationFrames: 12 },
                   source: "freeze",
@@ -131,8 +165,8 @@ const camera = cinematicProgram(
     }),
 );
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "surprise-group-chat",
     title: "The Surprise Was the Group Chat",
     description:
@@ -141,16 +175,22 @@ export default defineEpisode({
     catalogType: "story",
     visibility: "public",
     sortOrder: 84,
-    tags: ["story", "comedy", "whatsapp", "x", "group", "notifications", "keyboard"],
+    tags: [
+      "story",
+      "comedy",
+      "whatsapp",
+      "x",
+      "group",
+      "notifications",
+      "keyboard",
+    ],
+    format: "1080x1920",
+    fps: 30,
+    duration: "42s",
+    seed: "surprise-group-v1",
   },
-  config: { format: "1080x1920", durationInFrames: duration, apps: ["app_whatsapp", "app_x"] },
-  build: () =>
-    episode("surprise-group-chat", {
-      fps: 30,
-      duration: "42s",
-      title: "The Surprise Was the Group Chat",
-      seed: "surprise-group-v1",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         locked: true,
@@ -262,13 +302,21 @@ export default defineEpisode({
       )
       .whatsapp("phone", "birthday", (chat) => {
         chat.switchTo("birthday", "0s");
-        chat.at("0.6s").receive("Nora", "Nobody tell Maya.", { messageId: "secret" });
-        chat.at("1.9s").receive("Leo", "Cake is hidden.", { messageId: "cake" });
-        chat.at("3.2s").receive("Nora", "Wait. Who added Maya?", { messageId: "added" });
+        chat
+          .at("0.6s")
+          .receive("Nora", "Nobody tell Maya.", { messageId: "secret" });
+        chat
+          .at("1.9s")
+          .receive("Leo", "Cake is hidden.", { messageId: "cake" });
+        chat
+          .at("3.2s")
+          .receive("Nora", "Wait. Who added Maya?", { messageId: "added" });
         chat.span("6.8s", "7.5s").typing("Leo");
         chat
           .at("7.6s")
-          .receive("Leo", "Please tell me she hasn't read this.", { messageId: "read-this" });
+          .receive("Leo", "Please tell me she hasn't read this.", {
+            messageId: "read-this",
+          });
         chat.at("11.3s").send("She's in this group?", {
           messageId: "in-group",
           input: {
@@ -280,14 +328,20 @@ export default defineEpisode({
         });
         chat.at("11.9s").markMessageRead("in-group");
         chat.span("11.9s", "12.4s").typing("Nora");
-        chat.at("12.5s").receive("Nora", "She's the admin.", { messageId: "admin" });
+        chat
+          .at("12.5s")
+          .receive("Nora", "She's the admin.", { messageId: "admin" });
         chat
           .at("29.8s")
-          .receive("Leo", "We still shouting surprise?", { messageId: "still-surprise" });
+          .receive("Leo", "We still shouting surprise?", {
+            messageId: "still-surprise",
+          });
         chat.span("32.5s", "33.2s").typing("Maya");
         chat
           .at("33.3s")
-          .receive("Maya", "Yes. I practiced my reaction.", { messageId: "practiced" });
+          .receive("Maya", "Yes. I practiced my reaction.", {
+            messageId: "practiced",
+          });
         chat.at("37.3s").send("Surprise.", {
           messageId: "surprise",
           input: {
@@ -298,7 +352,11 @@ export default defineEpisode({
           },
         });
         chat.at("37.8s").markMessageRead("surprise");
-        chat.at("38.4s").receive("Maya", "Omg. You shouldn't have. 🥹", { messageId: "reaction" });
+        chat
+          .at("38.4s")
+          .receive("Maya", "Omg. You shouldn't have. 🥹", {
+            messageId: "reaction",
+          });
         chat.at("40.1s").react("reaction", "😂");
       })
       .x("phone", (social) => {
@@ -358,8 +416,11 @@ export default defineEpisode({
       .audio((audio) => {
         audio
           .span("0s", "35.4s")
-          .bgm("/music/ambient-track.mp3", { volume: 0.065, fadeIn: "1s", fadeOut: "1.2s" });
+          .bgm("/music/ambient-track.mp3", {
+            volume: 0.065,
+            fadeIn: "1s",
+            fadeOut: "1.2s",
+          });
         // The final typed punchline gets room: native typing and send sounds, no sting.
-      })
-      .build(),
-});
+      }),
+);

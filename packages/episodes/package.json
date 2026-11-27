@@ -37,13 +37,13 @@
       "types": "./dist/tests/index.d.ts",
       "default": "./dist/tests/index.js"
     },
-    "./code-first-episode": {
-      "types": "./dist/code-first-episode.d.ts",
-      "default": "./dist/code-first-episode.js"
-    },
     "./headless-runtime": {
       "types": "./dist/runtime/headless-plugin-manifest.d.ts",
       "default": "./dist/runtime/headless-plugin-manifest.js"
+    },
+    "./authoring": {
+      "types": "./dist/authoring.d.ts",
+      "default": "./dist/authoring.js"
     }
   },
   "files": [
@@ -57,8 +57,9 @@
     "lint": "eslint src/runtime src/registry src/types src/runtime-bootstrap.ts src/validate-workspace.ts src/stories src/tests --ext .ts,.tsx",
     "validate": "tsx src/cli.ts",
     "validate:workspace": "tsx src/validate-workspace.ts",
-    "test": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test": "vitest run && pnpm test:types",
+    "test:coverage": "vitest run --coverage",
+    "test:types": "tsc -p tsconfig.type-tests.json"
   },
   "dependencies": {
     "@tokovo/core": "workspace:*",
@@ -82,12 +83,11 @@
     "@tokovo/device-keyboard": "workspace:*",
     "@tokovo/visual-system": "workspace:*",
     "zod": "^4.2.1",
-    "zod-to-json-schema": "^3.23.0"
+    "tsx": "^4.0.0"
   },
   "devDependencies": {
     "typescript": "^5.0.0",
     "@types/node": "^20.0.0",
-    "tsx": "^4.0.0",
     "vitest": "^1.0.0"
   }
 }

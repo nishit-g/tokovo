@@ -18,16 +18,5 @@ export const DeterministicImage: React.FC<DeterministicImageProps> = ({
   src,
   ...props
 }) => {
-  if (src.startsWith("data:image/svg+xml")) {
-    const {
-      delayRenderRetries: _delayRenderRetries,
-      delayRenderTimeoutInMilliseconds: _delayRenderTimeout,
-      maxRetries: _maxRetries,
-      onImageFrame: _onImageFrame,
-      pauseWhenLoading: _pauseWhenLoading,
-      ...nativeProps
-    } = props;
-    return <img {...nativeProps} src={src} />;
-  }
   return <Img {...props} src={resolveRenderImageSrc(src)} />;
 };

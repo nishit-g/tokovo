@@ -4,7 +4,8 @@ This repository is a TypeScript monorepo for Tokovo, an AI-native studio for mul
 
 ## Product Shape
 
-- Tokovo authors phone-native episodes in checked-in TypeScript.
+- Tokovo authors phone-native episodes in checked-in TypeScript through `defineEpisode(options, story => ...)` from `@tokovo/episodes/authoring`.
+- Prefer automatic scene timing, typed phone/app contexts, and action references. Use explicit timing overrides and parallel branches where the story requires them.
 - Episodes can stage one or many devices, simulated apps, OS surfaces, camera direction, sound, voice, backgrounds, overlays, and render settings.
 - The core invariant is deterministic replay: the same authored input and same frame should produce the same runtime state and render output.
 
@@ -77,6 +78,7 @@ pnpm verify:release
 - `README.md`: public positioning and first-run commands.
 - `CONTRIBUTING.md`: contributor workflow and PR checklist.
 - `docs/ENGINEERING_HANDBOOK.md`: complete current architecture and release standard.
+- `docs/AUTHORING.md`: canonical authoring API, timing rules, examples, and validation.
 - `docs/CAMERA.md`: current cinematic authoring and camera architecture.
 - `docs/OPERATIONS.md`: release gate, logging, and failure response.
 - `apps/docs/app/showcase/page.mdx`: showcase catalog and render commands.

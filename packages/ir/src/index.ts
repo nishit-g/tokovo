@@ -11,3 +11,5 @@
 
 export * from "./trace.js";
 export * from "./v2/index.js";
+
+export type { StructuredTextInputOptions } from "./structured-text-input.js";

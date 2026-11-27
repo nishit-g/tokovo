@@ -129,6 +129,12 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
   const replyMessage = activeReply
     ? thread.messagesById.get(activeReply.messageId)
     : undefined;
+  const menuGesture = appState.activeGesture?.gesture === "long_press" &&
+    appState.activeGesture.phase === "completed" ? appState.activeGesture : undefined;
+  const actionMessage = menuGesture ? thread.messagesById.get(menuGesture.messageId) : undefined;
+  if (menuGesture && !actionMessage) {
+    throw new Error(`WhatsApp action menu references missing message "${menuGesture.messageId}"`);
+  }
   if (activeReply && !replyMessage) {
     throw new Error(
       `WhatsApp reply composer references missing message "${activeReply.messageId}"`,
@@ -235,12 +241,7 @@ export const ChatScreen: React.FC<ChatScreenProps> = ({
         }
       />
 
-      {appState.activeGesture?.gesture === "long_press" &&
-        appState.activeGesture.phase === "completed" && (
-          <MessageActionMenu
-            message={thread.messagesById.get(appState.activeGesture.messageId)!}
-          />
-        )}
+      {actionMessage && <MessageActionMenu message={actionMessage} />}
 
       {replyMessage && <ReplyComposerBanner message={replyMessage} />}
 

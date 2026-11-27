@@ -15,11 +15,7 @@ export function expectObjectRecord(
   return value;
 }
 
-export function expectArray(
-  value: unknown,
-  path: string,
-  errors: string[],
-): unknown[] | null {
+export function expectArray(value: unknown, path: string, errors: string[]): unknown[] | null {
   if (!Array.isArray(value)) {
     errors.push(`${path} must be an array`);
     return null;
@@ -28,11 +24,7 @@ export function expectArray(
   return value;
 }
 
-export function expectString(
-  value: unknown,
-  path: string,
-  errors: string[],
-): string | null {
+export function expectString(value: unknown, path: string, errors: string[]): string | null {
   if (typeof value !== "string" || value.length === 0) {
     errors.push(`${path} must be a non-empty string`);
     return null;
@@ -104,4 +96,37 @@ export function expectOneOf<T extends string>(
   }
 
   return value as T;
+}
+
+/** App-owned bootstrap recipes share identity data, not app snapshot shapes. */
+export interface ChatSetup {
+  id: string;
+  title: string;
+  self: { id: string; name: string; avatar?: string; handle?: string };
+  others: ChatSetup["self"][];
+}
+
+export function appendChat<T extends { id: string }>(
+  items: readonly T[] | undefined,
+  chat: T,
+): T[] {
+  if (items?.some((item) => item.id === chat.id))
+    throw new Error(`Chat "${chat.id}" already exists; bind it by ID instead`);
+  return [...(items ?? []), chat];
+}
+
+export function mergeChatUsers<T extends { id: string }>(
+  existing: readonly T[] | undefined,
+  users: T[],
+): T[] {
+  const byId = new Map((existing ?? []).map((user) => [user.id, user]));
+  for (const user of users) if (!byId.has(user.id)) byId.set(user.id, user);
+  return [...byId.values()];
+}
+
+export function assertChatAccount(currentUserId: string | undefined, selfId: string): void {
+  if (currentUserId && currentUserId !== selfId)
+    throw new Error(
+      `App account is "${currentUserId}", not "${selfId}"; use another phone for a different account`,
+    );
 }

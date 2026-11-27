@@ -189,7 +189,7 @@ export class InstagramTrackBuilder {
   ) {}
 
   at(time: string | number): InstagramPointBuilder {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this.fps);
+    const frame = parseTimeToFrames(time, this.fps);
     return new InstagramPointBuilder(frame, this.deviceId, this._events, this.getOrder);
   }
 

@@ -241,13 +241,13 @@ export class LinkedInTrackBuilder {
   ) { }
 
   at(time: string | number): LIPointBuilder {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new LIPointBuilder(frame, this._deviceId, this._events, this._getOrder);
   }
 
   span(start: string | number, end: string | number): LISpanBuilder {
-    const startFrame = typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
-    const endFrame = typeof end === "number" ? end : parseTimeToFrames(end, this._fps);
+    const startFrame = parseTimeToFrames(start, this._fps);
+    const endFrame = parseTimeToFrames(end, this._fps);
     const duration = Math.max(0, endFrame - startFrame);
     return new LISpanBuilder(startFrame, duration, this._deviceId, this._events, this._getOrder);
   }

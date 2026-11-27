@@ -27,10 +27,7 @@ export function dmTarget(dmId: string): TeamsMessageTarget {
   return { kind: "dm", dmId };
 }
 
-export function threadTarget(
-  channelId: string,
-  threadId: string,
-): TeamsMessageTarget {
+export function threadTarget(channelId: string, threadId: string): TeamsMessageTarget {
   return { kind: "thread", channelId, threadId };
 }
 
@@ -43,10 +40,7 @@ export class TeamsPointBuilderV2 {
     private readonly _currentUserId: string,
   ) {}
 
-  private push<T extends TeamsEventType>(
-    type: T,
-    payload: TeamsEventMap[T],
-  ): void {
+  private push<T extends TeamsEventType>(type: T, payload: TeamsEventMap[T]): void {
     this._events.push({
       at: this._frame,
       kind: "APP",
@@ -188,7 +182,6 @@ export class TeamsPointBuilderV2 {
   endCall(callId: string): void {
     this.push("TEAMS_CALL_END", { callId: requireNonEmpty(callId, "callId") });
   }
-
 }
 
 export class TeamsTrackBuilderV2 {
@@ -198,11 +191,11 @@ export class TeamsTrackBuilderV2 {
     private readonly _fps: number,
     private readonly _deviceId: string,
     private readonly _getOrder: GetDeclarationOrder,
-    private readonly _currentUserId = TEAMS_SELF_USER_ID,
+    private readonly _currentUserId: string = TEAMS_SELF_USER_ID,
   ) {}
 
   at(time: string | number): TeamsPointBuilderV2 {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new TeamsPointBuilderV2(
       frame,
       this._deviceId,
@@ -213,7 +206,7 @@ export class TeamsTrackBuilderV2 {
   }
 
   span(start: string | number, _end: string | number): TeamsPointBuilderV2 {
-    const frame = typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
+    const frame = parseTimeToFrames(start, this._fps);
     return new TeamsPointBuilderV2(
       frame,
       this._deviceId,
@@ -253,7 +246,7 @@ export function createTeamsTrackBuilder(
   fps: number,
   deviceId: string,
   getOrder: GetDeclarationOrder,
-  currentUserId = TEAMS_SELF_USER_ID,
+  currentUserId: string = TEAMS_SELF_USER_ID,
 ): TeamsTrackBuilderV2 {
   return new TeamsTrackBuilderV2(fps, deviceId, getOrder, currentUserId);
 }

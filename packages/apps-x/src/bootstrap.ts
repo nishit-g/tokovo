@@ -1,3 +1,4 @@
+import { appendChat, mergeChatUsers, assertChatAccount, type ChatSetup } from "@tokovo/core";
 import type {
   PluginBootstrapContract,
   PluginBootstrapSchemaContext,
@@ -455,3 +456,29 @@ export const xBootstrap: PluginBootstrapContract<"app_x"> = {
     return state;
   },
 };
+
+export function createXChat(
+  snapshot: XSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: XSnapshot; view: XInitialView } {
+  assertChatAccount(snapshot?.currentUserId, input.self.id);
+  const users = mergeChatUsers(
+    snapshot?.users,
+    [input.self, ...input.others].map((user) => ({
+      id: user.id,
+      handle: user.handle ?? user.id.replace(/[^A-Za-z0-9_]/g, "_"),
+      name: user.name,
+      avatarUrl: user.avatar,
+    })),
+  );
+  const threads = appendChat(snapshot?.threads, {
+    id: input.id,
+    title: input.title,
+    participantIds: [input.self, ...input.others].map((user) => user.id),
+    unreadCount: 0,
+  });
+  return {
+    snapshot: { ...snapshot, schemaVersion: 2, currentUserId: input.self.id, users, threads },
+    view: { schemaVersion: 2, screen: "thread", threadId: input.id },
+  };
+}

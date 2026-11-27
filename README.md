@@ -253,3 +253,5 @@ For security issues, follow `SECURITY.md` instead of opening a public issue.
 ## License
 
 Tokovo is released under the MIT License. See `LICENSE`.
+
+Author episodes with automatic timing and exact overrides: [TypeScript authoring guide](docs/AUTHORING.md).

@@ -213,10 +213,7 @@ const FeedSortRow: React.FC = () => {
   );
 };
 
-export const Feed: React.FC<{ world: WorldState; deviceId: string }> = ({
-  world,
-  deviceId,
-}) => {
+export const Feed: React.FC<{ world: WorldState; deviceId: string }> = ({ world, deviceId }) => {
   const theme = useLinkedInTheme();
   const posts = getFeedPosts(world, deviceId);
   const currentUser = getCurrentUser(world, deviceId);
@@ -264,8 +261,7 @@ export const Feed: React.FC<{ world: WorldState; deviceId: string }> = ({
                 post.id,
                 isFocused ? 4 : 2,
               ).map((comment) => ({
-                authorName:
-                  getUserById(world, deviceId, comment.authorId)?.name ?? "Member",
+                authorName: getUserById(world, deviceId, comment.authorId)?.name ?? "Member",
                 text: comment.text,
               }));
 
@@ -285,7 +281,11 @@ export const Feed: React.FC<{ world: WorldState; deviceId: string }> = ({
                     authorName={author?.name ?? "LinkedIn Member"}
                     authorHeadline={author?.headline}
                     authorAvatar={author?.avatarUrl}
-                    timeAgo={formatRelativeFrameTime(post.createdAt, referenceFrame)}
+                    timeAgo={formatRelativeFrameTime(
+                      post.createdAt,
+                      referenceFrame,
+                      world.config?.fps ?? 30,
+                    )}
                     content={post.text}
                     image={post.media?.urls?.[0]}
                     linkPreview={

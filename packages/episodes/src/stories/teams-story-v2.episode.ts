@@ -1,9 +1,8 @@
 import { dmTarget, threadTarget } from "@tokovo/apps-teams";
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "teams-story-v2",
     title: "Teams Story V2",
     description:
@@ -13,18 +12,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 140,
     tags: ["story", "teams", "incident", "thread", "executive"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1170,
-    apps: ["app_teams"],
+    fps: 30,
+    duration: "39s",
   },
-  build: () =>
-    episode("teams-story-v2", {
-      fps: 30,
-      duration: "39s",
-      title: "Teams Story V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_teams",
         os: {
@@ -95,6 +88,5 @@ export default defineEpisode({
           target: dmTarget("dm_exec_story_v2"),
           text: "Board version: the rollout is healthy, but mobile cache is lagging behind the intended design.",
         });
-      })
-      .build(),
-});
+      }),
+);

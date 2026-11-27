@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "device-realism-exhaustive",
     title: "Device Realism Exhaustive",
     description:
@@ -11,19 +10,20 @@ export default defineEpisode({
     catalogType: "system_showcase",
     visibility: "public",
     sortOrder: 100,
-    tags: ["system", "device", "lockscreen", "unlock", "keyboard", "transitions"],
-  },
-  config: {
+    tags: [
+      "system",
+      "device",
+      "lockscreen",
+      "unlock",
+      "keyboard",
+      "transitions",
+    ],
     format: "1080x1920",
-    durationInFrames: 1080,
-    apps: ["app_whatsapp", "app_instagram", "app_x"],
+    fps: 30,
+    duration: "36s",
   },
-  build: () =>
-    episode("device-realism-exhaustive", {
-      fps: 30,
-      duration: "36s",
-      title: "Device Realism Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         locked: true,
@@ -92,39 +92,44 @@ export default defineEpisode({
           },
         ],
       })
-      .snapshot("app_x", "phone", {
-        schemaVersion: 2,
-        currentUserId: "u_me",
-        users: [
-          {
-            id: "u_me",
-            name: "Me",
-            handle: "opsnarrative",
-            followers: 12200,
-            following: 380,
-            verified: "blue",
-          },
-          {
-            id: "u_leak",
-            name: "Leak Watch",
-            handle: "leakwatch",
-            followers: 84200,
-            following: 180,
-            verified: null,
-          },
-        ],
-        tweets: [
-          {
-            id: "tw_seed_1",
-            authorId: "u_leak",
-            text: "Something launches in 30 minutes. You can feel the panic.",
-            createdAt: new Date("2026-04-10T08:40:00Z").getTime(),
-            viewCount: 50400,
-            shareCount: 812,
-            bookmarkCount: 2100,
-          },
-        ],
-      }, { version: 2 })
+      .snapshot(
+        "app_x",
+        "phone",
+        {
+          schemaVersion: 2,
+          currentUserId: "u_me",
+          users: [
+            {
+              id: "u_me",
+              name: "Me",
+              handle: "opsnarrative",
+              followers: 12200,
+              following: 380,
+              verified: "blue",
+            },
+            {
+              id: "u_leak",
+              name: "Leak Watch",
+              handle: "leakwatch",
+              followers: 84200,
+              following: 180,
+              verified: null,
+            },
+          ],
+          tweets: [
+            {
+              id: "tw_seed_1",
+              authorId: "u_leak",
+              text: "Something launches in 30 minutes. You can feel the panic.",
+              createdAt: new Date("2026-04-10T08:40:00Z").getTime(),
+              viewCount: 50400,
+              shareCount: 812,
+              bookmarkCount: 2100,
+            },
+          ],
+        },
+        { version: 2 },
+      )
       .deviceTrack("phone", (d) => {
         d.at("3.0s").unlock();
         d.at("3.7s").openApp("app_whatsapp", {
@@ -174,9 +179,15 @@ export default defineEpisode({
       })
       .whatsapp("phone", "dm_ops", (wa) => {
         wa.switchTo("dm_ops", "4.2s");
-        wa.at("5.0s").receive("Ops Lead", "QA missed one screenshot in the deck.");
+        wa.at("5.0s").receive(
+          "Ops Lead",
+          "QA missed one screenshot in the deck.",
+        );
         wa.at("6.4s").send("Patch is already exporting.", {});
-        wa.at("8.2s").receive("Ops Lead", "Good. Move the team back into launch thread.");
+        wa.at("8.2s").receive(
+          "Ops Lead",
+          "Good. Move the team back into launch thread.",
+        );
       })
       .instagram("phone", (ig) => {
         ig.at("16.8s").navigate("home");
@@ -206,6 +217,5 @@ export default defineEpisode({
           createdAt: new Date("2026-04-10T08:49:00Z").getTime(),
         });
         x.at("28.8s").navigate("notifications");
-      })
-      .build(),
-});
+      }),
+);

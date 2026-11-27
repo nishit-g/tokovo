@@ -1,5 +1,4 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 
 const FPS = 30;
 const baseTime = new Date("2026-07-24T19:30:00.000Z").getTime();
@@ -45,8 +44,8 @@ const mintSpriteVoice = {
   },
 } as const;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "mint-sprite-three-message",
     title: "Mint Sprite: Three Messages",
     description:
@@ -64,19 +63,13 @@ export default defineEpisode({
       "blurb-voice",
       "micro-story",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 240,
-    apps: ["app_whatsapp"],
+    fps: FPS,
+    duration: "8s",
+    seed: "mint-sprite-three-message-v1",
   },
-  build: () =>
-    episode("mint-sprite-three-message", {
-      fps: FPS,
-      duration: "8s",
-      title: "Mint Sprite: Three Messages",
-      seed: "mint-sprite-three-message-v1",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -117,18 +110,14 @@ export default defineEpisode({
           });
 
         whatsapp.span("2.2s", "2.58s").typing("Mira");
-        whatsapp
-          .at("2.65s")
-          .receive("Mira", "It went to the entire company.", {
-            messageId: "mint_everyone_reveal",
-          });
+        whatsapp.at("2.65s").receive("Mira", "It went to the entire company.", {
+          messageId: "mint_everyone_reveal",
+        });
 
         whatsapp.span("4.55s", "4.92s").typing("Noa");
-        whatsapp
-          .at("5s")
-          .receive("Noa", "That was the apology draft.", {
-            messageId: "mint_wrong_draft_reveal",
-          });
+        whatsapp.at("5s").receive("Noa", "That was the apology draft.", {
+          messageId: "mint_wrong_draft_reveal",
+        });
       })
       .voice(mintSpriteVoice, (voice) => {
         voice.at("0.92s").play("scheduled-it", { volume: 0.92 });
@@ -142,40 +131,38 @@ export default defineEpisode({
           intensity: 0.82,
         });
 
-        overlay.span("0.78s", "2.96s").performer(
-          "/performers/mint-sprite/proud.png",
-          {
+        overlay
+          .span("0.78s", "2.96s")
+          .performer("/performers/mint-sprite/proud.png", {
             lane: "mint-sprite",
             xPct: 0.18,
             preset: "bottomLeft",
             intensity: 0.65,
-          },
-        );
-        overlay.span("2.96s", "5.3s").performer(
-          "/performers/mint-sprite/frozen.png",
-          {
+          });
+        overlay
+          .span("2.96s", "5.3s")
+          .performer("/performers/mint-sprite/frozen.png", {
             lane: "mint-sprite",
             xPct: 0.18,
             preset: "bottomLeft",
             intensity: 0.65,
-          },
-        );
-        overlay.span("5.3s", "8s").performer(
-          "/performers/mint-sprite/guilty.png",
-          {
+          });
+        overlay
+          .span("5.3s", "8s")
+          .performer("/performers/mint-sprite/guilty.png", {
             lane: "mint-sprite",
             xPct: 0.18,
             preset: "bottomLeft",
             intensity: 0.65,
-          },
-        );
+          });
 
-        overlay.at("6.45s").receipt("SAME CHARACTER · MESSAGE-AWARE PERFORMANCE", {
-          lane: "proof",
-          preset: "top",
-          durationFrames: 40,
-          intensity: 0.74,
-        });
-      })
-      .build(),
-});
+        overlay
+          .at("6.45s")
+          .receipt("SAME CHARACTER · MESSAGE-AWARE PERFORMANCE", {
+            lane: "proof",
+            preset: "top",
+            durationFrames: 40,
+            intensity: 0.74,
+          });
+      }),
+);

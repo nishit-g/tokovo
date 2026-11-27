@@ -43,11 +43,7 @@ function syncViewMode(state: InstagramState): void {
 }
 
 function getAppState(draft: WorldState, deviceId: string): InstagramState {
-  const state = requireAppStateForDevice<InstagramState>(
-    draft,
-    "app_instagram",
-    deviceId,
-  );
+  const state = requireAppStateForDevice<InstagramState>(draft, "app_instagram", deviceId);
   state.users = ensureMutableArray(state.users);
   state.posts = ensureMutableArray(state.posts);
   state.comments = ensureMutableArray(state.comments);
@@ -60,7 +56,6 @@ function getAppState(draft: WorldState, deviceId: string): InstagramState {
   state.navigationStack = ensureMutableArray(state.navigationStack);
   state.composerDraft ??= { caption: "" };
   state.profileTab ??= "posts";
-  state.statusBarTheme ??= "dark";
   state.themeMode ??= "light";
   state.lastNavFrame ??= 0;
   syncViewMode(state);
@@ -82,13 +77,15 @@ function ensureUser(payload: Partial<InstagramUser>): InstagramUser {
   };
 }
 
-function ensurePost(payload: Partial<InstagramPost> & {
-  id: string;
-  authorId: string;
-  imageUrl: string;
-  caption: string;
-  createdAt: number;
-}): InstagramPost {
+function ensurePost(
+  payload: Partial<InstagramPost> & {
+    id: string;
+    authorId: string;
+    imageUrl: string;
+    caption: string;
+    createdAt: number;
+  },
+): InstagramPost {
   return {
     id: payload.id,
     authorId: payload.authorId,
@@ -104,13 +101,15 @@ function ensurePost(payload: Partial<InstagramPost> & {
   };
 }
 
-function ensureComment(payload: Partial<InstagramComment> & {
-  id: string;
-  postId: string;
-  authorId: string;
-  text: string;
-  createdAt: number;
-}): InstagramComment {
+function ensureComment(
+  payload: Partial<InstagramComment> & {
+    id: string;
+    postId: string;
+    authorId: string;
+    text: string;
+    createdAt: number;
+  },
+): InstagramComment {
   return {
     id: payload.id,
     postId: payload.postId,
@@ -120,12 +119,14 @@ function ensureComment(payload: Partial<InstagramComment> & {
   };
 }
 
-function ensureStory(payload: Partial<InstagramStory> & {
-  id: string;
-  authorId: string;
-  mediaUrl: string;
-  createdAt: number;
-}): InstagramStory {
+function ensureStory(
+  payload: Partial<InstagramStory> & {
+    id: string;
+    authorId: string;
+    mediaUrl: string;
+    createdAt: number;
+  },
+): InstagramStory {
   return {
     id: payload.id,
     authorId: payload.authorId,
@@ -136,11 +137,13 @@ function ensureStory(payload: Partial<InstagramStory> & {
   };
 }
 
-function ensureStorySet(payload: Partial<InstagramStorySet> & {
-  id: string;
-  userId: string;
-  storyIds: string[];
-}): InstagramStorySet {
+function ensureStorySet(
+  payload: Partial<InstagramStorySet> & {
+    id: string;
+    userId: string;
+    storyIds: string[];
+  },
+): InstagramStorySet {
   return {
     id: payload.id,
     userId: payload.userId,
@@ -149,10 +152,12 @@ function ensureStorySet(payload: Partial<InstagramStorySet> & {
   };
 }
 
-function ensureThread(payload: Partial<InstagramDMThread> & {
-  id: string;
-  participantIds: string[];
-}): InstagramDMThread {
+function ensureThread(
+  payload: Partial<InstagramDMThread> & {
+    id: string;
+    participantIds: string[];
+  },
+): InstagramDMThread {
   return {
     id: payload.id,
     participantIds: [...payload.participantIds],
@@ -165,13 +170,15 @@ function ensureThread(payload: Partial<InstagramDMThread> & {
   };
 }
 
-function ensureMessage(payload: Partial<InstagramDMMessage> & {
-  id: string;
-  threadId: string;
-  senderId: string;
-  text: string;
-  createdAt: number;
-}): InstagramDMMessage {
+function ensureMessage(
+  payload: Partial<InstagramDMMessage> & {
+    id: string;
+    threadId: string;
+    senderId: string;
+    text: string;
+    createdAt: number;
+  },
+): InstagramDMMessage {
   return {
     id: payload.id,
     threadId: payload.threadId,
@@ -316,7 +323,6 @@ export const instagramReducer: PluginReducer<"app_instagram"> = (
       state.activeStorySetId = payload.storySetId;
       state.activeStoryId = nextStoryId;
       if (storySet && nextStoryId) storySet.lastViewedStoryId = nextStoryId;
-      state.statusBarTheme = "light";
       state.lastNavFrame = event.at;
       syncViewMode(state);
       break;
@@ -403,7 +409,6 @@ export const instagramReducer: PluginReducer<"app_instagram"> = (
       state.lastNavFrame = event.at;
       if (payload.screen === "notifications") markNotificationsRead(state);
       if (payload.screen === "thread") markThreadRead(state, payload.threadId);
-      state.statusBarTheme = payload.screen === "story" ? "light" : "dark";
       syncViewMode(state);
       break;
     }
@@ -444,7 +449,6 @@ export const instagramReducer: PluginReducer<"app_instagram"> = (
       state.activeStorySetId = previous.storySetId ?? null;
       state.activeStoryId = previous.storyId ?? null;
       state.lastNavFrame = event.at;
-      state.statusBarTheme = previous.screen === "story" ? "light" : "dark";
       syncViewMode(state);
       break;
     }
@@ -474,4 +478,6 @@ export const instagramReducer: PluginReducer<"app_instagram"> = (
     default:
       break;
   }
+  state.statusBarTheme =
+    state.currentScreen === "story" || state.themeMode === "dark" ? "dark" : "light";
 };

@@ -1,10 +1,16 @@
+import { assertHealthyRender } from "@tokovo/core";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { analyzeCameraTemporalQuality, type CameraTemporalQualityReport } from "@tokovo/camera";
 
 import { bundle } from "@remotion/bundler";
-import { openBrowser, renderMedia, renderStill, selectComposition } from "@remotion/renderer";
+import {
+  openBrowser,
+  renderMedia as renderMediaUnchecked,
+  renderStill as renderStillUnchecked,
+  selectComposition as selectCompositionUnchecked,
+} from "@remotion/renderer";
 import {
   getEpisodeAssetRefs,
   getEpisodeRenderData,
@@ -41,6 +47,37 @@ import {
   storeCameraLayerPlate,
   type CameraLayerPlateIdentity,
 } from "./camera-layer-plate-cache";
+
+const renderMedia: typeof renderMediaUnchecked = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    renderMediaUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
+const renderStill: typeof renderStillUnchecked = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    renderStillUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
+const selectComposition: typeof selectCompositionUnchecked = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    selectCompositionUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
 
 let serveUrlPromise: Promise<string> | null = null;
 let serveUrlSignature = "";

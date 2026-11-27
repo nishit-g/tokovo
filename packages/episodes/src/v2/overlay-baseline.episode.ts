@@ -1,22 +1,19 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "v2-overlay-baseline",
     title: "V2 Baseline: Overlays (Hook + Captions + Receipts)",
     description:
       "Creator baseline for hook/caption/receipt overlays that render above devices and stay deterministic.",
     category: "showcase",
     tags: ["v2", "overlay", "hook", "caption", "receipt", "banter"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 900,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "30s",
   },
-  build: () =>
-    episode("v2-overlay-baseline", { fps: 30, duration: "30s" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         installedApps: ["app_whatsapp"],
@@ -81,6 +78,5 @@ export default defineEpisode({
         wa.at("7.8s").send("Stop. The audacity is subscription-based.", {});
         wa.at("10.4s").receive("Omar", "subscription-based is crazy 😭");
         wa.at("12.8s").receive("Rhea", "Okay but open X, you're trending.");
-      })
-      .build(),
-});
+      }),
+);

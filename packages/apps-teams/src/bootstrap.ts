@@ -1,3 +1,4 @@
+import { appendChat, mergeChatUsers, assertChatAccount, type ChatSetup } from "@tokovo/core";
 import {
   expectArray,
   expectObjectRecord,
@@ -10,11 +11,7 @@ import type {
   PluginBootstrapSchemaContext,
   PluginBootstrapValidationResult,
 } from "@tokovo/core";
-import {
-  TEAMS_LIST_FILTERS,
-  TEAMS_SCREENS,
-  TEAMS_TABS,
-} from "./constants.js";
+import { TEAMS_LIST_FILTERS, TEAMS_SCREENS, TEAMS_TABS } from "./constants.js";
 import type {
   TeamsCall,
   TeamsChannel,
@@ -49,6 +46,7 @@ type TeamsCallInput = Omit<TeamsCall, "startedAtFrame" | "endedAtFrame"> & {
 };
 
 export interface TeamsSnapshot {
+  currentUserId?: string;
   users?: TeamsUser[];
   dms?: TeamsDm[];
   channels?: TeamsChannel[];
@@ -81,12 +79,14 @@ function validateTeamsSnapshot(
 
   const userIds = new Set<string>();
   const dmIds = new Set<string>();
+  expectOptionalString(snapshot.currentUserId, "snapshot.currentUserId", errors);
   const channelIds = new Set<string>();
   const threadIds = new Set<string>();
 
-  const users = snapshot.users === null || snapshot.users === undefined
-    ? undefined
-    : expectArray(snapshot.users, "snapshot.users", errors);
+  const users =
+    snapshot.users === null || snapshot.users === undefined
+      ? undefined
+      : expectArray(snapshot.users, "snapshot.users", errors);
   users?.forEach((value, index) => {
     const user = expectObjectRecord(value, `snapshot.users[${index}]`, errors);
     if (!user) return;
@@ -98,9 +98,10 @@ function validateTeamsSnapshot(
     }
   });
 
-  const dms = snapshot.dms === null || snapshot.dms === undefined
-    ? undefined
-    : expectArray(snapshot.dms, "snapshot.dms", errors);
+  const dms =
+    snapshot.dms === null || snapshot.dms === undefined
+      ? undefined
+      : expectArray(snapshot.dms, "snapshot.dms", errors);
   dms?.forEach((value, index) => {
     const dm = expectObjectRecord(value, `snapshot.dms[${index}]`, errors);
     if (!dm) return;
@@ -117,7 +118,9 @@ function validateTeamsSnapshot(
         errors,
       );
       if (resolved && userIds.size > 0 && !userIds.has(resolved)) {
-        errors.push(`snapshot.dms[${index}].participantIds[${participantIndex}] references unknown user "${resolved}"`);
+        errors.push(
+          `snapshot.dms[${index}].participantIds[${participantIndex}] references unknown user "${resolved}"`,
+        );
       }
     });
     if (id) {
@@ -126,9 +129,10 @@ function validateTeamsSnapshot(
     }
   });
 
-  const channels = snapshot.channels === null || snapshot.channels === undefined
-    ? undefined
-    : expectArray(snapshot.channels, "snapshot.channels", errors);
+  const channels =
+    snapshot.channels === null || snapshot.channels === undefined
+      ? undefined
+      : expectArray(snapshot.channels, "snapshot.channels", errors);
   channels?.forEach((value, index) => {
     const channel = expectObjectRecord(value, `snapshot.channels[${index}]`, errors);
     if (!channel) return;
@@ -140,15 +144,22 @@ function validateTeamsSnapshot(
     }
   });
 
-  const threads = snapshot.threads === null || snapshot.threads === undefined
-    ? undefined
-    : expectArray(snapshot.threads, "snapshot.threads", errors);
+  const threads =
+    snapshot.threads === null || snapshot.threads === undefined
+      ? undefined
+      : expectArray(snapshot.threads, "snapshot.threads", errors);
   threads?.forEach((value, index) => {
     const thread = expectObjectRecord(value, `snapshot.threads[${index}]`, errors);
     if (!thread) return;
     const id = expectString(thread.id, `snapshot.threads[${index}].id`, errors);
-    if (typeof thread.channelId === "string" && channelIds.size > 0 && !channelIds.has(thread.channelId)) {
-      errors.push(`snapshot.threads[${index}].channelId references unknown channel "${thread.channelId}"`);
+    if (
+      typeof thread.channelId === "string" &&
+      channelIds.size > 0 &&
+      !channelIds.has(thread.channelId)
+    ) {
+      errors.push(
+        `snapshot.threads[${index}].channelId references unknown channel "${thread.channelId}"`,
+      );
     }
     if (typeof thread.dmId === "string" && dmIds.size > 0 && !dmIds.has(thread.dmId)) {
       errors.push(`snapshot.threads[${index}].dmId references unknown dm "${thread.dmId}"`);
@@ -159,9 +170,10 @@ function validateTeamsSnapshot(
     }
   });
 
-  const messages = snapshot.messages === null || snapshot.messages === undefined
-    ? undefined
-    : expectArray(snapshot.messages, "snapshot.messages", errors);
+  const messages =
+    snapshot.messages === null || snapshot.messages === undefined
+      ? undefined
+      : expectArray(snapshot.messages, "snapshot.messages", errors);
   messages?.forEach((value, index) => {
     const message = expectObjectRecord(value, `snapshot.messages[${index}]`, errors);
     if (!message) return;
@@ -169,12 +181,7 @@ function validateTeamsSnapshot(
     const senderId = expectString(message.senderId, `snapshot.messages[${index}].senderId`, errors);
     expectString(message.senderName, `snapshot.messages[${index}].senderName`, errors);
     expectString(message.text, `snapshot.messages[${index}].text`, errors);
-    expectOneOf(
-      message.kind,
-      ["text", "system"],
-      `snapshot.messages[${index}].kind`,
-      errors,
-    );
+    expectOneOf(message.kind, ["text", "system"], `snapshot.messages[${index}].kind`, errors);
     expectOneOf(
       message.status,
       ["sending", "sent", "delivered", "read"],
@@ -207,10 +214,14 @@ function validateTeamsSnapshot(
           errors,
         );
         if (channelId && channelIds.size > 0 && !channelIds.has(channelId)) {
-          errors.push(`snapshot.messages[${index}].target.channelId references unknown channel "${channelId}"`);
+          errors.push(
+            `snapshot.messages[${index}].target.channelId references unknown channel "${channelId}"`,
+          );
         }
         if (threadId && threadIds.size > 0 && !threadIds.has(threadId)) {
-          errors.push(`snapshot.messages[${index}].target.threadId references unknown thread "${threadId}"`);
+          errors.push(
+            `snapshot.messages[${index}].target.threadId references unknown thread "${threadId}"`,
+          );
         }
       }
     }
@@ -231,12 +242,7 @@ function validateTeamsInitialView(
     return { errors };
   }
 
-  expectOneOf(
-    view.screen,
-    Object.values(TEAMS_SCREENS),
-    "initialView.screen",
-    errors,
-  );
+  expectOneOf(view.screen, Object.values(TEAMS_SCREENS), "initialView.screen", errors);
   if (view.activeListFilter !== null && view.activeListFilter !== undefined) {
     expectOneOf(
       view.activeListFilter,
@@ -246,12 +252,7 @@ function validateTeamsInitialView(
     );
   }
   if (view.activeTab !== null && view.activeTab !== undefined) {
-    expectOneOf(
-      view.activeTab,
-      Object.values(TEAMS_TABS),
-      "initialView.activeTab",
-      errors,
-    );
+    expectOneOf(view.activeTab, Object.values(TEAMS_TABS), "initialView.activeTab", errors);
   }
   expectOptionalString(view.activeDmId, "initialView.activeDmId", errors);
   expectOptionalString(view.activeChannelId, "initialView.activeChannelId", errors);
@@ -329,8 +330,7 @@ function cloneCall(call: TeamsCallInput): TeamsCall {
 function applyInitialView(state: TeamsState, initialView?: TeamsInitialView): void {
   state.ui.activeListFilter =
     initialView?.activeListFilter ?? state.ui.activeListFilter ?? TEAMS_LIST_FILTERS.ALL;
-  state.ui.activeTab =
-    initialView?.activeTab ?? state.ui.activeTab ?? TEAMS_TABS.CHAT;
+  state.ui.activeTab = initialView?.activeTab ?? state.ui.activeTab ?? TEAMS_TABS.CHAT;
 
   if (!initialView) {
     syncViewMode(state);
@@ -368,10 +368,14 @@ export const teamsBootstrap: PluginBootstrapContract<"app_teams"> = {
       errors.push(`initialView.activeDmId references unknown dm "${initialView.activeDmId}"`);
     }
     if (initialView?.activeChannelId && !channelIds.has(initialView.activeChannelId)) {
-      errors.push(`initialView.activeChannelId references unknown channel "${initialView.activeChannelId}"`);
+      errors.push(
+        `initialView.activeChannelId references unknown channel "${initialView.activeChannelId}"`,
+      );
     }
     if (initialView?.activeThreadId && !threadIds.has(initialView.activeThreadId)) {
-      errors.push(`initialView.activeThreadId references unknown thread "${initialView.activeThreadId}"`);
+      errors.push(
+        `initialView.activeThreadId references unknown thread "${initialView.activeThreadId}"`,
+      );
     }
     if (initialView?.activeCallId && !callIds.has(initialView.activeCallId)) {
       errors.push(`initialView.activeCallId references unknown call "${initialView.activeCallId}"`);
@@ -386,32 +390,29 @@ export const teamsBootstrap: PluginBootstrapContract<"app_teams"> = {
     const state: TeamsState = {
       ...createTeamsInitialState(),
       ...baseState,
+      currentUserId: snapshot.currentUserId ?? baseState?.currentUserId ?? "u_me",
       ui: {
         ...createTeamsInitialState().ui,
         ...(baseState?.ui ?? {}),
       },
       users: {
         ...(baseState?.users ?? {}),
-        ...Object.fromEntries(
-        (snapshot.users ?? []).map((user) => [user.id, { ...user }]),
-        ),
+        ...Object.fromEntries((snapshot.users ?? []).map((user) => [user.id, { ...user }])),
       },
       dms: {
         ...(baseState?.dms ?? {}),
-        ...Object.fromEntries(
-        (snapshot.dms ?? []).map((dm) => [dm.id, cloneDm(dm)]),
-        ),
+        ...Object.fromEntries((snapshot.dms ?? []).map((dm) => [dm.id, cloneDm(dm)])),
       },
       channels: {
         ...(baseState?.channels ?? {}),
         ...Object.fromEntries(
-        (snapshot.channels ?? []).map((channel) => [channel.id, cloneChannel(channel)]),
+          (snapshot.channels ?? []).map((channel) => [channel.id, cloneChannel(channel)]),
         ),
       },
       threads: {
         ...(baseState?.threads ?? {}),
         ...Object.fromEntries(
-        (snapshot.threads ?? []).map((thread) => [thread.id, cloneThread(thread)]),
+          (snapshot.threads ?? []).map((thread) => [thread.id, cloneThread(thread)]),
         ),
       },
       messages: { ...(baseState?.messages ?? {}) },
@@ -420,9 +421,7 @@ export const teamsBootstrap: PluginBootstrapContract<"app_teams"> = {
       presence: { ...(baseState?.presence ?? {}), ...(snapshot.presence ?? {}) },
       calls: {
         ...(baseState?.calls ?? {}),
-        ...Object.fromEntries(
-        (snapshot.calls ?? []).map((call) => [call.id, cloneCall(call)]),
-        ),
+        ...Object.fromEntries((snapshot.calls ?? []).map((call) => [call.id, cloneCall(call)])),
       },
     };
 
@@ -614,3 +613,29 @@ export const teamsBootstrap: PluginBootstrapContract<"app_teams"> = {
     return state;
   },
 };
+
+export function createTeamsChat(
+  snapshot: TeamsSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: TeamsSnapshot; view: TeamsInitialView } {
+  assertChatAccount(snapshot?.currentUserId, input.self.id);
+  const users = mergeChatUsers(
+    snapshot?.users,
+    [input.self, ...input.others].map((user) => ({
+      id: user.id,
+      displayName: user.name,
+      avatar: user.avatar,
+    })),
+  );
+  const dms = appendChat(snapshot?.dms, {
+    id: input.id,
+    participantIds: [input.self, ...input.others].map((user) => user.id),
+    messageIds: [],
+    unreadCount: 0,
+    mentionCount: 0,
+  });
+  return {
+    snapshot: { ...snapshot, currentUserId: input.self.id, users, dms },
+    view: { screen: "dm_thread", activeDmId: input.id },
+  };
+}

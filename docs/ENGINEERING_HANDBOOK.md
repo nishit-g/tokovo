@@ -217,61 +217,9 @@ architecture difficult.
 
 ### 5.1 Episode definition
 
-A canonical episode is a checked-in `*.episode.ts` module wrapped by `defineEpisode`. It has:
+A canonical episode uses `defineEpisode(options, story => ...)` from `@tokovo/episodes/authoring`. Metadata, fps, and duration policy are declared once; app requirements and render duration are derived. Scenes are sequential by default and expose explicit parallel branches and timing overrides.
 
-- stable metadata and catalog identity;
-- output format, duration, and app declaration;
-- a deterministic `build()` function;
-- optional separate camera direction;
-- explicit assets and configuration.
-
-The episode builder emits semantic IR. Authors describe intent rather than component mutations.
-
-```ts
-export default defineEpisode({
-  meta: {
-    id: "incident-room",
-    title: "Incident Room",
-    category: "production",
-    catalogType: "story",
-    visibility: "public",
-    sortOrder: 100,
-    tags: ["story", "whatsapp", "camera"],
-  },
-  config: {
-    format: "1080x1920",
-    durationInFrames: 900,
-    apps: ["app_whatsapp"],
-  },
-  build: () =>
-    episode("incident-room", {
-      fps: 30,
-      duration: "30s",
-      title: "Incident Room",
-    })
-      .device("phone", "iphone16", {
-        app: "app_whatsapp",
-        appearance: "dark",
-        installedApps: ["app_whatsapp"],
-        os: { time: 1784833800000, battery: 58, network: "5G" },
-      })
-      .snapshot("app_whatsapp", "phone", {
-        conversations: [{ id: "war-room", name: "War Room", type: "group" }],
-      })
-      .whatsapp("phone", "war-room", (whatsapp) => {
-        whatsapp
-          .at("1.0s")
-          .receive("Mira", "Did that deploy go to production?", {
-            messageId: "deploy-question",
-          });
-      })
-      .cinematics(cameraDirection)
-      .build(),
-});
-```
-
-The example is deliberately explicit. Story decisions remain visible in the episode instead of
-being hidden inside unrelated helper functions.
+See [Authoring](AUTHORING.md) and the executable `new-dx-test.episode.ts` example. Advanced app tracks and cinematic programs lower into the same deterministic IR.
 
 ### 5.2 Frame-zero state
 

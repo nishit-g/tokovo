@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "instagram-exhaustive-v2",
     title: "Instagram Exhaustive V2",
     description:
@@ -13,20 +12,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 410,
     tags: ["instagram", "exhaustive", "comments", "stories", "dm", "composer"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1440,
-    apps: ["app_instagram"],
+    fps: 30,
+    duration: "48s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T19:10:00Z").getTime();
 
-    return episode("instagram-exhaustive-v2", {
-      fps: 30,
-      duration: "48s",
-      title: "Instagram Exhaustive V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_instagram",
         installedApps: ["app_instagram"],
@@ -83,7 +76,8 @@ export default defineEpisode({
             id: "ig_ex_2",
             authorId: "ig_arya",
             imageUrl: "/media/office-meme.png",
-            caption: "How reels are made when your editor is powered by caffeine and regret.",
+            caption:
+              "How reels are made when your editor is powered by caffeine and regret.",
             createdAt: baseTs - 140000,
             likeCount: 24100,
             commentCount: 840,
@@ -200,7 +194,6 @@ export default defineEpisode({
           location: "Mumbai",
           aspect: "portrait",
         });
-      })
-      .build();
+      });
   },
-});
+);

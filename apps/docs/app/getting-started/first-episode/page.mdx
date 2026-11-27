@@ -1,180 +1,198 @@
 # First Episode
 
-A Tokovo episode is a pure definition plus a code-first timeline builder. Keep all frame-0 app state in `snapshot()` and `view()`, then use app track builders for timed story beats.
-
-Import `episode` from `@tokovo/episodes/code-first-episode`. This is the canonical
-creator surface: built-in apps are available as named methods and automatically inherit
-the episode FPS and deterministic declaration order.
-
-Create a file like `packages/episodes/src/stories/my-first-story.episode.ts`:
+An episode is an editable timeline expressed as code. Import the canonical API from `@tokovo/episodes/authoring`. Declare the story once; Tokovo derives render metadata, app requirements, and automatic duration.
 
 ```ts
-import { defineEpisode } from "@tokovo/episodes";
-import { episode } from "@tokovo/episodes/code-first-episode";
-import {
-  cameraSubject,
-  cinematicProgram,
-  cinematicShot as shot,
-} from "@tokovo/dsl";
+import { actor, defineEpisode } from "@tokovo/episodes/authoring";
 
-const phone = cameraSubject.scope("phone", "app_whatsapp");
+const contact = actor("contact", { name: "Contact" });
+const me = actor("me", { name: "Me" });
 
-const cinematics = cinematicProgram(
+export default defineEpisode(
   {
-    fps: 30,
-    duration: "10s",
-    stage: {
-      width: 1080,
-      height: 1920,
-      devices: [{ deviceId: "phone", x: 330, y: 510, width: 420, height: 889 }],
-    },
+    id: "arrival",
+    title: "Arrival",
+    clock: "2026-01-01T10:00:00Z",
   },
-  (program) => {
-    program.planFamily({
-      plans: [{ id: "story-cut", default: true }],
-      framings: {
-        thread: {
-          position: [0.5, 0.52],
-          fill: 0.58,
-          mode: "width",
-        },
-        reply: {
-          position: [0.5, 0.64],
-          fill: 0.34,
-          mode: "width",
-        },
-      },
-      outputs: [
-        {
-          id: "portrait-main",
-          viewport: { x: 0, y: 0, width: 1080, height: 1920 },
-          coveragePolicy: "require-shots",
-          compositionProfileId: "hero-device",
-          travel: {
-            mode: "stabilized",
-            subject: phone.body,
-            maxDriftPx: [54, 72],
-          },
-          defaultRig: {
-            id: "neutral",
-            subject: phone.body,
-            frame: { fill: 0.84, mode: "contain" },
-          },
-        },
-      ],
-      sequences: [
-        {
-          outputId: "portrait-main",
-          end: "10s",
-          shots: [
-            shot("thread", "7.2s", phone.semantic("chat_thread"))
-              .frame("thread")
-              .guard(phone.body, { padding: 36 })
-              .settle("420ms"),
-            shot("reply", "2.8s", phone.semantic("last-message"))
-              .frame("reply")
-              .guard(phone.body, { padding: 36 })
-              .settle("360ms"),
-          ],
-        },
-      ],
+  (story) => {
+    const conversation = story
+      .phone("phone")
+      .app("whatsapp")
+      .chat({ with: contact, as: me });
+
+    story.scene("conversation", (scene) => {
+      scene.conversation(conversation, (chat) => {
+        const question = chat.receive(contact, "Are you coming?");
+        scene.frame(question);
+        chat.reply("On my way.", question);
+      });
     });
+    story.scene("finish", (scene) => scene.wait("1s"));
   },
 );
+```
 
-export default defineEpisode({
-  meta: {
-    id: "my-first-story",
-    title: "My First Story",
-    description:
-      "A short WhatsApp scene with explicit input and camera movement.",
-    category: "production",
-    catalogType: "story",
-    visibility: "public",
-    tags: ["whatsapp", "story"],
+The checked-in `packages/episodes/src/test/new-dx-test.episode.ts` exercises this flow with captions too. Register a new episode in the appropriate catalog before previewing it by ID.
+
+## Timing
+
+Scenes follow the previous scene unless their options specify `at`. Messages advance through typing (where supported), submission, settling, and a reading hold. Duration defaults to `auto`. The default output is 1080×1920 at 30fps; select `format` or override `fps` explicitly.
+
+```ts
+story.scene(
+  "precise",
+  (scene) => {
+    scene.conversation(conversation, (chat) => {
+      chat.send("Ready.", {
+        at: "1s",
+        submitAt: "3s",
+        typing: { duration: "2s", style: "fast" },
+        hold: "1s",
+      });
+    });
   },
-  config: {
-    format: "1080x1920",
-    durationInFrames: 300,
-    apps: ["app_whatsapp"],
-  },
-  build: () =>
-    episode("my-first-story", {
-      fps: 30,
-      duration: "10s",
-      title: "My First Story",
-    })
-      .device("phone", "iphone16", {
-        app: "app_whatsapp",
-        os: {
-          time: new Date("2026-04-10T20:15:00Z"),
-          battery: 82,
-          network: "5G",
-        },
-      })
-      .background({ type: "image", src: "/backgrounds/soft-gradient.png" })
-      .cinematics(cinematics)
-      .snapshot("app_whatsapp", "phone", {
-        conversations: [
-          {
-            id: "dm_alex",
-            name: "Alex",
-            unreadCount: 1,
-            messages: [
-              {
-                id: "seed_1",
-                from: "Alex",
-                text: "Can you make the intro feel like a real phone recording?",
-                at: new Date("2026-04-10T20:14:00Z").getTime(),
-              },
-            ],
-          },
-        ],
-      })
-      .view("app_whatsapp", "phone", {
-        screen: "chat",
-        conversationId: "dm_alex",
-      })
-      .whatsapp("phone", "dm_alex", (wa) => {
-        wa.at("5s").send(
-          "Yes. Typing, camera, and phone chrome are all scripted.",
-          {
-            input: { duration: "3.6s", style: "fast" },
-          },
-        );
-        wa.at("7.2s").receive("Alex", "Perfect. Render it.");
-      }),
+  { at: "5s", duration: "6s" },
+);
+```
+
+`at` is the action start in scene-local time. `submitAt` pins submission. A pin that cannot fit the required typing fails; it is never silently moved. Exact typing budgets must fit the input operations and focus lead.
+
+Seconds and milliseconds use strings (`'1.5s'`, `'500ms'`). Numbers are frames; use exported `frames(45)` to make that intent obvious. The parser rejects malformed or non-finite values. Negative offsets are meaningful only where the resulting action remains in bounds.
+
+Episode defaults are overridden by scene defaults and then action options:
+
+```ts
+pacing: {
+  typing: 'auto',
+  hold: 'auto',
+  wordsPerMinute: 240,
+  minHold: '600ms',
+  maxHold: '5s',
+  settle: '150ms',
+}
+```
+
+Set `typing: false` to omit visible typing; set `hold: 0` for no reading delay. Structured typing is supported by WhatsApp, X, and iMessage. Other conversation adapters still receive automatic reading holds; requesting unsupported structured typing fails.
+
+Fixed episode and scene durations must contain reserved sequential work. They do not stretch dialogue or truncate it to fit. Advanced absolute tracks retain their explicit timing, so declare the end of any opaque media/custom effect with `story.extendTo(...)`.
+
+## Parallel work and reusable sequences
+
+```ts
+story.scene("two-phones", (scene) => {
+  scene.parallel(
+    (left) =>
+      left.conversation(leftChat, (chat) => chat.receive(contact, "Ready?")),
+    (right) => right.conversation(rightChat, (chat) => chat.send("Ready.")),
+  );
+  scene.wait("1s"); // Starts after the longer branch.
 });
 ```
 
-Register it in the relevant catalog, then run:
+Different devices are not implicitly parallel. Use ordinary TypeScript functions to reuse sequences, pass conversations/actors as arguments, and return handles. Scene IDs must be unique after normalization; explicit message IDs are useful for stable external references.
 
-```bash
-pnpm validate
-EPISODE_ID=my-first-story pnpm --filter video-runner render:fast
+## Action references
+
+A message or post exposes `start`, `submitted`, `visible`, `settled`, and `end`. References carry episode ownership and absolute frame positions; passing a reference into a scene preserves that absolute meaning.
+
+```ts
+scene.after(message.settled, "300ms");
+scene.caption("A revelation", { at: message.visible, duration: "2s" });
+scene.frame(message, { duration: "1s", frame: { targetFill: 0.6 } });
 ```
 
-## Authoring Rules
+Conversation replies reject handles from another device, app, episode, or conversation. All seven chat apps provide exact entity camera targets. Saved handles retain the original message identity after later arrivals. The target must still be visible when framed. Concurrent automatic focus requests fail with both shot names and conflicting ranges.
 
-- Use `snapshot()` and `view()` for initial state.
-- Use app track builders for timed interactions.
-- For normal WhatsApp sends, use structured `input` intent on `send()` so one
-  semantic action authors the draft, submit, message, and exit.
-- Use `.input(deviceId, fieldId, ...)` for advanced cursor, IME, suggestion,
-  paste, voice, or cross-field choreography. Both paths compile to the same
-  canonical input program.
-- Use `.notificationTrack(deviceId, ...)` for delivery, center, dismiss, tap,
-  action, and quick-reply choreography. Apps provide content/action adapters;
-  the device notification capability owns policy and presentation.
-- Author OS `locale`, `appearance`, `hourCycle`, and wallpaper on the device.
-  OS appearance is separate from app appearance.
-- Use `.whatsapp()`, `.imessage()`, `.instagram()`, `.x()`, `.linkedin()`,
-  `.snapchat()`, `.teams()`, or `.typewriter()` for built-in apps. Do not construct
-  their track builders manually.
-- Keep assets under `packages/assets/public`.
-- Prefer stable semantic subjects such as `chat_thread`, `last_message`, `tweet_card`, or app-specific subjects.
-- For narrative episodes, group beats with `.scene()`, use `scene.wait()` for relative
-  pacing, and use returned message/post handles for camera targets.
-- Use `.cinematics(...)` for replaceable named CameraPlans. Camera direction never enters story
-  replay state.
-- Run `pnpm validate` after registering an episode.
+## Devices and apps
+
+`story.phone(id, options)` declares a device and returns its context. The default profile is `iphone16` and the initial app is WhatsApp. Options include `profile`, `app`, appearance, OS state, lock state, and installed apps.
+
+`phone.app(name).chat({ with: contact, as: me })` creates the conversation, participants, account, and initial view. All seven conversation apps support it. Use `with: [contact, reviewer]` for groups; `title` and `id` are optional. Generated IDs depend on participant identities. To create multiple conversations with the same people, supply distinct IDs. Duplicate declarations fail; use `.chat('existing-id', me)` to bind existing history.
+
+The first declaration selects its chat unless an explicit view already exists. `open: false` keeps the app's default view; `open: true` selects a later declaration. Existing messages, users, and other conversations are preserved. For X, Instagram, LinkedIn, and Teams, declarations also enforce the seeded account identity.
+
+`phone.app(name).seed(data).view(data)` uses app-owned TypeScript types and automatically supplies the bootstrap version. Supported typed contexts: WhatsApp, X, iMessage, Instagram, LinkedIn, Snapchat, and Teams. X's embedded schema version is also supplied automatically. Social-app conversations require an actor: `phone.app('x').chat('thread-id', currentActor)`.
+
+Seeding and selecting an initial view do not animate navigation. `chat.open()` authors visible navigation. Full snapshots and app tracks remain available for detailed feeds/history and app-specific actions.
+
+Story clock strings must include a timezone. The clock drives default phone time and high-level authored timestamps; explicit device clocks and event timestamps remain available for intentional differences.
+
+## Camera, voice, and advanced controls
+
+```ts
+scene.frame(personal, { duration: "2s" });
+scene.frame([personal, work], { at: "2s", duration: "3s" });
+scene.frame(notification, { context: [work] });
+```
+
+Phone/group framing uses semantic device bodies and requires a duration. Action handles inherit their visible-to-end interval. `context` keeps additional phones fully visible while focusing the action. Framing reserves time without moving the dialogue cursor; `at` is scene-local. Overlapping focus intervals fail. For sequential direction without dialogue, advance explicitly with `scene.wait(...)`.
+
+`scene.frame(handle)` uses the default staged camera plan. `story.direct(camera => ...)` exposes the existing plan builder while inheriting episode fps, duration, stage, and output `portrait-main`. Full `story.cinematics(program)` supports custom stage layouts, multiple outputs, rigs, lenses, plan families, and variants. Choose either direct/default staging or a complete cinematics program for an episode.
+
+```ts
+const end = scene.voice(preparedScript, "line-1", {
+  at: message.visible,
+  speed: 1,
+  volume: 0.8,
+});
+scene.after(end, "300ms");
+```
+
+Voice timing uses the prepared segment's actual length and playback speed. Repeated calls append to the same prepared script schedule. An episode's voice track uses one prepared script manifest; use existing audio tracks for other assets. Voice generation and asset preparation stay outside deterministic replay.
+
+Scene-local advanced tracks include app tracks, audio, overlays, OS state, and device actions. Episode-level controls also expose notifications, structured input, hands, backgrounds, and full cinematics. Specialized features remain in their app/device packages. All actions emitted through a scene track share its time offset, including direct navigation conveniences.
+
+The automatic end includes scheduled scenes, input sessions, finite overlay durations, hand cues, and prepared voice segments. Unknown audio/media lengths require an authored span or explicit end reservation. Camera shots supplied through advanced `direct` must fit the resolved duration.
+
+## Inspect and validate
+
+An authored definition exposes `inspect()` with scene/action start, reveal, end, and whether action placement is automatic or pinned. `build()` returns deterministic frame-based IR; `config` is derived from it. Build callbacks must remain pure.
+
+```bash
+mise exec -- pnpm --filter @tokovo/episodes validate src/test/new-dx-test.episode.ts --schedule --json
+mise exec -- pnpm validate
+TOKOVO_EPISODE_CATALOG_PROFILE=showcase EPISODE_ID=new-dx-test mise exec -- pnpm --filter video-runner render:fast
+```
+
+The CLI loads a checked-in episode module and validates the actual rendering compiler path. Modules are trusted executable TypeScript, not an upload format for untrusted code. Runtime plugins, assets, and semantic subjects must be present explicitly.
+
+The old `{ meta, config, build }` definition syntax and `@tokovo/episodes/code-first-episode` export are removed. Existing repository definitions have been migrated. Internal track builders remain engine primitives; new episodes use `defineEpisode(options, story => ...)`.
+
+## Media, reactions, notifications, and calls
+
+Bound app contexts carry the device and conversation IDs. Actions return phase references, so follow-up actions do not need timestamp calculations:
+
+```ts
+story.scene("approval", (scene) => {
+  scene.conversation(approval, (chat) => {
+    const image = chat.receiveMedia(producer, {
+      kind: "image",
+      url: "/media/launch-board.svg",
+    });
+    scene.frame(image);
+    chat.reply("This is the approved version.", image);
+    chat.react(image, { tapback: "heart" });
+  });
+  const notice = scene.notify(proof, {
+    content: { title: producer.name, body: "Corrected proof is here." },
+    hold: "2s",
+  });
+  scene.frame(notice);
+  scene.tap(notice);
+  const call = scene.call(personal, producer, { ring: "2s", duration: "4s" });
+  scene.frame(call);
+  scene.caption("Approved.", { at: call.answered, duration: "2s" });
+});
+```
+
+Here `approval` and `proof` are bound conversations, `personal` is a phone, and `producer` is an actor. Configure phones with `notificationUX: 'native'` to show OS banners. `scene.notify` derives app navigation from the bound conversation; `scene.tap` follows that app-owned action. `scene.open(appContext)` switches apps directly.
+
+Image/video message helpers support WhatsApp, iMessage, and Snapchat. Video `duration` is in seconds and supplies the default hold; `hold` overrides it. Video without a duration requires an explicit hold. Snapchat media arrives unopened: use `scene.frame(chat.viewMedia(snap))` to open the returned media handle, hold it, and return to chat automatically. This viewer helper currently supports Snapchat; WhatsApp/iMessage display media inline. Message reactions use `{ emoji: '❤️' }` for WhatsApp or `{ tapback: 'heart' }` for iMessage. Social contexts expose `social.react(post)` for X/Instagram likes and LinkedIn reactions. Autocomplete and TypeScript expose only supported operations, including after chaining. Runtime guards also reject unsupported operations from JavaScript or forged input.
+
+`scene.call` stages an incoming call, answers it after `ring`, and ends it after `duration`. Its handle exposes `answered` and `ended` in addition to the standard action phases. Overlapping calls on one phone are rejected. Notification, navigation, and call handles frame the whole phone; message and reaction handles frame their original entity.
+
+The checked-in `packages/episodes/src/stories/the-last-approval.episode.ts` is a complete example: two phones, three apps, media, replies, reactions, notification deep links, a native call, parallel scenes, and automatic timing.
+
+Preview exports, production exports, and deterministic pixel probes reject browser errors and image/video/audio loading failures, even if the renderer returns a file. Matching broken frames cannot pass verification. Fix the reported asset or app error before retrying.
+
+For reusable shows, see `packages/episodes/src/stories/after-hours.ts` and the three `after-hours-*` episodes. They share cast, phones, and seeded history through typed functions. Run the validator with `--schedule` to see typing, waiting, settling, reading, and reserved camera/audio time; add `--json` for structured output.

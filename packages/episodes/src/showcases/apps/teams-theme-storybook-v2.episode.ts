@@ -1,9 +1,8 @@
 import { dmTarget, threadTarget } from "@tokovo/apps-teams";
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "teams-theme-storybook-v2",
     title: "Teams Theme Storybook V2",
     description:
@@ -15,18 +14,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 520,
     tags: ["teams", "theme", "storybook", "channels", "threads"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1200,
-    apps: ["app_teams"],
+    fps: 30,
+    duration: "40s",
   },
-  build: () =>
-    episode("teams-theme-storybook-v2", {
-      fps: 30,
-      duration: "40s",
-      title: "Teams Theme Storybook V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_teams",
         theme: "teams-storybook",
@@ -100,6 +93,5 @@ export default defineEpisode({
           target: dmTarget("dm_aki_v2"),
           text: "That is the correct reading.",
         });
-      })
-      .build(),
-});
+      }),
+);

@@ -1,3 +1,4 @@
+import { appendChat, type ChatSetup } from "@tokovo/core";
 import {
   expectArray,
   expectObjectRecord,
@@ -99,8 +100,13 @@ function validateIMessageSnapshot(
         );
         for (const field of ["timestamp", "sentAt", "deliveredAt", "readAt"] as const) {
           const value = message[field];
-          if (value !== undefined && (typeof value !== "number" || !Number.isFinite(value) || value < 0)) {
-            errors.push(`snapshot.conversations[${index}].messages[${messageIndex}].${field} must be a finite non-negative number`);
+          if (
+            value !== undefined &&
+            (typeof value !== "number" || !Number.isFinite(value) || value < 0)
+          ) {
+            errors.push(
+              `snapshot.conversations[${index}].messages[${messageIndex}].${field} must be a finite non-negative number`,
+            );
           }
         }
       });
@@ -201,3 +207,20 @@ export const iMessageBootstrap: PluginBootstrapContract<"app_imessage"> = {
     return state;
   },
 };
+
+export function createIMessageChat(
+  snapshot: IMessageSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: IMessageSnapshot; view: IMessageInitialView } {
+  const conversations = appendChat(snapshot?.conversations, {
+    id: input.id,
+    title: input.title,
+    transport: "imessage" as const,
+    unreadCount: 0,
+    participants: [{ ...input.self, isMe: true }, ...input.others],
+  });
+  return {
+    snapshot: { ...snapshot, conversations },
+    view: { screen: "chat", conversationId: input.id },
+  };
+}

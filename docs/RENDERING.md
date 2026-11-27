@@ -74,6 +74,12 @@ includes:
 
 CameraPlan identity is intentionally excluded.
 
+The story signature covers the complete camera-independent episode data and prepared state,
+including event payloads, app snapshots, device configuration, input and notification programs,
+voice, and backgrounds. Changing dialogue or initial state invalidates story plates; changing only
+camera direction preserves them. Painter source identity includes the shared composition and
+visual-system packages so their changes also invalidate cached output.
+
 ### Camera compositor chunks
 
 `.remotion/camera-compositor-chunks` stores one-second H.264 chunks. Identity includes:

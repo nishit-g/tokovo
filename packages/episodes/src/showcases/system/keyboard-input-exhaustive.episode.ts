@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "keyboard-input-exhaustive",
     title: "Keyboard Input Exhaustive",
     description:
@@ -20,19 +19,13 @@ export default defineEpisode({
       "rtl",
       "themes",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1020,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "34s",
+    seed: "keyboard-input-exhaustive-vnext",
   },
-  build: () =>
-    episode("keyboard-input-exhaustive", {
-      fps: 30,
-      duration: "34s",
-      title: "Keyboard Input Exhaustive",
-      seed: "keyboard-input-exhaustive-vnext",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         installedApps: ["app_whatsapp"],
@@ -157,6 +150,5 @@ export default defineEpisode({
         ],
         expectedFinalValue: "Looks 10/10 🔥🚀",
         keyboard: { appearance: "light", returnKey: "send" },
-      })
-      .build(),
-});
+      }),
+);

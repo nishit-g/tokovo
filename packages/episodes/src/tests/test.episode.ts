@@ -7,33 +7,21 @@
  * @see packages/episodes/README.md
  */
 
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "@tokovo/dsl";
-import { WhatsAppTrackBuilder } from "@tokovo/apps-whatsapp";
+import { defineEpisode } from "../authoring.js";
 
-// Declaration order counter (required for event ordering)
-let order = 0;
-const getOrder = () => order++;
-
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "test",
     title: "Testing Episode",
     description: "A Tokovo episode",
     category: "test",
     tags: ["app_whatsapp"],
-  },
-  config: {
     format: "iphone-16-pro",
-    durationInFrames: 900,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "30s",
   },
-  build: () =>
-    episode("test", {
-      fps: 30,
-      duration: "30s",
-      title: "Testing Episode",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
       })
@@ -42,18 +30,14 @@ export default defineEpisode({
       })
 
       // === WHATSAPP TRACK ===
-      .track(
-        "app_whatsapp",
-        () => new WhatsAppTrackBuilder(30, "phone", "dm_contact", getOrder),
-        (wa) => {
-          // Add your WhatsApp events here:
-          wa.switchTo("dm_contact", "0s");
-          wa.at("1s").receive("Contact", "Hello! 👋");
-          wa.span("3s", "5s").typing("me");
-          wa.at("5s").send("Hi there! How are you?");
-          wa.at("7s").receive("Contact", "I'm great, thanks!");
-        },
-      )
+      .whatsapp("phone", "dm_contact", (wa) => {
+        // Add your WhatsApp events here:
+        wa.switchTo("dm_contact", "0s");
+        wa.at("1s").receive("Contact", "Hello! 👋");
+        wa.span("3s", "5s").typing("me");
+        wa.at("5s").send("Hi there! How are you?");
+        wa.at("7s").receive("Contact", "I'm great, thanks!");
+      })
 
       // === AUDIO TRACK (optional) ===
       .audio((_audio) => {
@@ -61,7 +45,5 @@ export default defineEpisode({
       })
 
       // === MARKERS (optional) ===
-      .mark("start", "0s")
-
-      .build(),
-});
+      .mark("start", "0s"),
+);

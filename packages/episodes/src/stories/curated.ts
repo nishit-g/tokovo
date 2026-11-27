@@ -1,3 +1,7 @@
+import afterHours1 from "./after-hours-1.episode.js";
+import afterHours2 from "./after-hours-2.episode.js";
+import afterHours3 from "./after-hours-3.episode.js";
+import theLastApproval from "./the-last-approval.episode.js";
 import imessageStoryV2 from "./imessage-story-v2.episode.js";
 import instagramStoryV2 from "./instagram-story-v2.episode.js";
 import linkedinStoryV2 from "./linkedin-story-v2.episode.js";
@@ -16,6 +20,10 @@ import surpriseGroupChat from "./surprise-group-chat.episode.js";
 import theQuietNight from "./the-quiet-night.episode.js";
 
 export const curatedStoryEpisodes = [
+  afterHours1,
+  afterHours2,
+  afterHours3,
+  theLastApproval,
   theQuietNight,
   surpriseGroupChat,
   pingWrongChat,

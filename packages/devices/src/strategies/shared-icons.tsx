@@ -13,6 +13,7 @@ interface ScaledIconProps {
 
 // =============================================================================
 // SIGNAL BARS
+// Explicit paths keep rounded bars stable across independent Chromium renders.
 // =============================================================================
 
 export const SignalBarsIcon: React.FC<ScaledIconProps & { strength?: number }> = ({
@@ -21,10 +22,22 @@ export const SignalBarsIcon: React.FC<ScaledIconProps & { strength?: number }> =
   scale = 1,
 }) => (
   <svg width={17 * scale} height={11 * scale} viewBox="0 0 17 11" fill={color}>
-    <rect x="0" y="8" width="3" height="3" rx="0.5" opacity={strength >= 1 ? 1 : 0.3} />
-    <rect x="4.5" y="5.5" width="3" height="5.5" rx="0.5" opacity={strength >= 2 ? 1 : 0.3} />
-    <rect x="9" y="3" width="3" height="8" rx="0.5" opacity={strength >= 3 ? 1 : 0.3} />
-    <rect x="13.5" y="0" width="3" height="11" rx="0.5" opacity={strength >= 4 ? 1 : 0.3} />
+    <path
+      d="M.5 8h2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-2a.5.5 0 0 1 .5-.5Z"
+      opacity={strength >= 1 ? 1 : 0.3}
+    />
+    <path
+      d="M5 5.5h2a.5.5 0 0 1 .5.5v4.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5Z"
+      opacity={strength >= 2 ? 1 : 0.3}
+    />
+    <path
+      d="M9.5 3h2a.5.5 0 0 1 .5.5v7a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-7a.5.5 0 0 1 .5-.5Z"
+      opacity={strength >= 3 ? 1 : 0.3}
+    />
+    <path
+      d="M14 0h2a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5V.5A.5.5 0 0 1 14 0Z"
+      opacity={strength >= 4 ? 1 : 0.3}
+    />
   </svg>
 );
 

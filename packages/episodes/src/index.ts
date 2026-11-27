@@ -3,20 +3,7 @@
  *
  * Production episode management with explicit registration.
  *
- * @example
- * // Create episodes using defineEpisode (pure definition)
- * import { defineEpisode } from "@tokovo/episodes";
- *
- * export default defineEpisode({
- *     meta: { id: "demo", title: "Demo", category: "production" },
- *     config: { format: "1080x1920", durationInFrames: 300, apps: [] },
- *     build: () => episode(...).build(),
- * });
- *
- * // Register episodes into a registry in your runtime
- * import { createEpisodeRegistry } from "@tokovo/episodes";
- * const registry = createEpisodeRegistry();
- * registry.register(myEpisode);
+ * Author episodes with defineEpisode(options, story => ...).
  *
  * @see docs/ENGINEERING_HANDBOOK.md
  */
@@ -36,7 +23,7 @@ export {
 // =============================================================================
 // TYPES & HELPERS
 // =============================================================================
-export { defineEpisode } from "./types/index.js";
+export * from "./authoring.js";
 export type {
   EpisodeMeta,
   EpisodeCategory,
@@ -56,9 +43,7 @@ export {
   resolveEpisodeCatalogType,
   resolveEpisodeCategory,
 } from "./types/index.js";
-export {
-  withEpisodeMeta,
-} from "./catalog/index.js";
+export { withEpisodeMeta } from "./catalog/index.js";
 export {
   createEpisodeRegistryForProfile,
   createEpisodeRegistryForProfiles,
@@ -70,11 +55,11 @@ export {
   registerTokovoPlugins,
   resolveCatalogProfile,
 } from "./runtime-bootstrap.js";
-export type { TokovoCatalogProfile, TokovoRuntime } from "./runtime-bootstrap.js";
-export {
-  releaseEpisodes,
-  showcaseEpisodes,
-} from "./runtime/catalogs/index.js";
+export type {
+  TokovoCatalogProfile,
+  TokovoRuntime,
+} from "./runtime-bootstrap.js";
+export { releaseEpisodes, showcaseEpisodes } from "./runtime/catalogs/index.js";
 
 // =============================================================================
 // FORMAT TEMPLATES
@@ -86,31 +71,3 @@ export {
   getFormatsByAspectRatio,
 } from "./templates/index.js";
 export type { VideoFormat } from "./templates/index.js";
-
-// =============================================================================
-// SCHEMA (Zod validators for episode content)
-// =============================================================================
-export * from "./schema.js";
-
-// =============================================================================
-// DRY-RUN & VALIDATION
-// =============================================================================
-export {
-  dryRun,
-  formatDryRunResult,
-  validateEpisode,
-  validateEvents,
-} from "./dry-run.js";
-export type { DryRunResult, DryRunOptions } from "./dry-run.js";
-
-// =============================================================================
-// JSON SCHEMA EXPORT (For AI prompt documentation)
-// =============================================================================
-export {
-  generateJsonSchemas,
-  getEpisodeJsonSchema,
-  getTimelineEventJsonSchema,
-  formatSchemaForPrompt,
-  generatePromptDocumentation,
-} from "./json-schema.js";
-export type { SchemaExport } from "./json-schema.js";

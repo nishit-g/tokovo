@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "snapchat-flagship-v2",
     title: "Snapchat Flagship V2",
     description:
@@ -13,18 +12,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 600,
     tags: ["snapchat", "flagship", "streaks", "snap", "chat"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1110,
-    apps: ["app_snapchat"],
+    fps: 30,
+    duration: "37s",
   },
-  build: () =>
-    episode("snapchat-flagship-v2", {
-      fps: 30,
-      duration: "37s",
-      title: "Snapchat Flagship V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_snapchat",
         os: {
@@ -75,6 +68,5 @@ export default defineEpisode({
         sc.at("27.0s").sendSnap({ snapType: "photo" });
         sc.at("30.0s").receive("Nia", "traitor");
         sc.at("33.0s").updateStreak(419);
-      })
-      .build(),
-});
+      }),
+);

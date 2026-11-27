@@ -187,7 +187,7 @@ export class DeviceTrackBuilderV2 {
   ) {}
 
   at(time: string | number): DevicePointBuilderV2 {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new DevicePointBuilderV2(frame, this._fps, this._deviceId, this._events, this._getOrder);
   }
 

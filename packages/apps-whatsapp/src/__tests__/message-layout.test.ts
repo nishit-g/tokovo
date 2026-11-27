@@ -58,7 +58,8 @@ describe("WhatsApp deterministic message geometry", () => {
       from: "me",
       text: "This meeting could've been an email.",
     });
-    const metrics = measureTextBlock(msg.text!, 393, config);
+    if (!msg.text) throw new Error("Expected text fixture");
+    const metrics = measureTextBlock(msg.text, 393, config);
     const height = calculateMessageHeight(msg, 393, config);
     expect(height).toBeGreaterThanOrEqual(
       theme.spacing.messagePaddingVertical * 2 +

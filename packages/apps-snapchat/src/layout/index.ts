@@ -1,3 +1,6 @@
+import { requireAppStateForDevice } from "@tokovo/core";
+import type { SnapchatState } from "../types/state.js";
+import { snapchatMessageGeometry } from "./message.js";
 import type {
   ChatLayoutState,
   FeedLayoutState,
@@ -78,7 +81,7 @@ function computeSnapchatChatLayout(ctx: LayoutContext): ChatLayoutState {
   const contentTop = appViewport.interactiveInsets.top;
   const contentBottom = appViewport.interactiveInsets.bottom;
 
-  const headerH = contentTop + snapchatSpacing.headerHeight;
+  const headerH = contentTop + snapchatSpacing.chatHeaderHeight;
   const composerH = snapchatSpacing.inputHeight + contentBottom;
   const composerY = Math.max(0, h - composerH);
   const threadY = headerH;
@@ -98,11 +101,6 @@ function computeSnapchatChatLayout(ctx: LayoutContext): ChatLayoutState {
       rect: rect(0, threadY, w, threadH),
       tags: ["thread"],
     },
-    snapchat_last_message: {
-      id: "snapchat_last_message",
-      rect: rect(22, threadY + Math.max(0, threadH - 120), Math.max(0, w - 44), 72),
-      tags: ["thread", "message", "latest"],
-    },
     snapchat_composer: {
       id: "snapchat_composer",
       rect: rect(0, composerY, w, composerH),
@@ -116,13 +114,61 @@ function computeSnapchatChatLayout(ctx: LayoutContext): ChatLayoutState {
     },
   };
 
+  const state = requireAppStateForDevice<SnapchatState>(
+    ctx.world,
+    "app_snapchat",
+    ctx.activeDeviceId,
+  );
+  const conversation = state.conversations?.[state.activeConversationId ?? ""];
+  const messages = conversation?.messages ?? [];
+  const typing = Object.values(conversation?.typing ?? {}).some(Boolean);
+  const messageLayouts: ChatLayoutState["messageLayouts"] = {};
+  let y = 8;
+  for (const [index, message] of messages.entries()) {
+    if (index > 0 && messages[index - 1]?.fromMe !== message.fromMe)
+      y += snapchatSpacing.groupSpacing;
+    const geometry = snapchatMessageGeometry(message, w);
+    const x =
+      message.isSystem || message.kind === "snap"
+        ? 14
+        : message.fromMe
+          ? w - 21 - geometry.width
+          : 21;
+    messageLayouts[message.id] = {
+      id: message.id,
+      y,
+      height: geometry.height,
+      opacity: 1,
+      translateX: 0,
+      translateY: 0,
+      rect: rect(x, y, geometry.width, geometry.height),
+    };
+    y += geometry.height + snapchatSpacing.messageSpacing;
+  }
+  const contentHeight = y + (typing ? 42 : 0) + 8;
+  const scrollY = Math.max(0, contentHeight - threadH);
+  const offset = threadY + Math.max(0, threadH - contentHeight) - scrollY;
+  for (const item of Object.values(messageLayouts)) {
+    item.y += offset;
+    if (!item.rect) throw new Error(`MESSAGE_BOUNDS_MISSING: ${item.id}`);
+    item.rect = { ...item.rect, y: item.y };
+    regions[item.id] = {
+      id: item.id,
+      rect: item.rect,
+      tags: ["thread", "message"],
+      metadata: { messageId: item.id, textSizePx: 15 },
+    };
+  }
+  const lastId = messages.at(-1)?.id;
+  if (lastId) regions.snapchat_last_message = { ...regions[lastId], id: "snapchat_last_message" };
+
   return {
     kind: "CHAT",
-    cacheHint: "static",
-    scrollY: 0,
-    contentHeight: h,
+    scrollY,
+    contentHeight,
     isAtBottom: true,
-    messageLayouts: {},
+    messageLayouts,
+    typingLayout: typing ? { y: offset + y + 8, height: 34, opacity: 1 } : null,
     meta: {},
     semantic: buildSemantic(regions),
   };

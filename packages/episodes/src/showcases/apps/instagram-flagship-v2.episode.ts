@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "instagram-flagship-v2",
     title: "Instagram Flagship V2",
     description:
@@ -13,20 +12,14 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 400,
     tags: ["instagram", "flagship", "feed", "stories", "dm", "profile"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1140,
-    apps: ["app_instagram"],
+    fps: 30,
+    duration: "38s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-04-10T18:30:00Z").getTime();
 
-    return episode("instagram-flagship-v2", {
-      fps: 30,
-      duration: "38s",
-      title: "Instagram Flagship V2",
-    })
+    return story
       .device("phone", "iphone16", {
         app: "app_instagram",
         installedApps: ["app_instagram"],
@@ -161,7 +154,6 @@ export default defineEpisode({
           location: "Bengaluru",
           aspect: "portrait",
         });
-      })
-      .build();
+      });
   },
-});
+);

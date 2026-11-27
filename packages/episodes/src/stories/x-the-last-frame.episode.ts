@@ -1,12 +1,11 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 import { xTheLastFrameCamera } from "./x-the-last-frame.camera.js";
 
 const baseTime = new Date("2026-07-23T20:30:00.000Z").getTime();
 const revealText = "If you found the private build, stay until the last frame.";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "x-the-last-frame",
     title: "The Last Frame",
     description:
@@ -24,18 +23,12 @@ export default defineEpisode({
       "notifications",
       "dm",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1140,
-    apps: ["app_x"],
+    fps: 30,
+    duration: "38s",
   },
-  build: () =>
-    episode("x-the-last-frame", {
-      fps: 30,
-      duration: "38s",
-      title: "The Last Frame",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_x",
         appearance: "dark",
@@ -294,6 +287,5 @@ export default defineEpisode({
           fadeIn: "1.4s",
           fadeOut: "2.6s",
         });
-      })
-      .build(),
-});
+      }),
+);

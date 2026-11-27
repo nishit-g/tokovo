@@ -1,5 +1,4 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 import type { TypewriterThemeConfig } from "@tokovo/apps-typewriter";
 
 const TYPEWRITER_EXHAUSTIVE_THEME = {
@@ -16,8 +15,8 @@ const TYPEWRITER_EXHAUSTIVE_THEME = {
   },
 } as const satisfies TypewriterThemeConfig;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "typewriter-exhaustive-v2",
     title: "Typewriter Exhaustive V2",
     description:
@@ -28,18 +27,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 810,
     tags: ["typewriter", "exhaustive", "pageflow", "cursor", "audio"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1380,
-    apps: ["app_typewriter"],
+    fps: 30,
+    duration: "46s",
   },
-  build: () =>
-    episode("typewriter-exhaustive-v2", {
-      fps: 30,
-      duration: "46s",
-      title: "Typewriter Exhaustive V2",
-    })
+  (story) =>
+    story
       .background({ type: "solid", color: "#07080a" })
       .device("desk", "canvas", {
         app: "app_typewriter",
@@ -97,6 +90,5 @@ export default defineEpisode({
           tw.at("35.4s").key(".");
         },
         { theme: TYPEWRITER_EXHAUSTIVE_THEME },
-      )
-      .build(),
-});
+      ),
+);

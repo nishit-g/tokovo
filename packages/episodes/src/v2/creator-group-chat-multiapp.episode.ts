@@ -1,22 +1,29 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "v2-creator-group-chat-multiapp",
     title: "V2 Creator Ops Chat: WhatsApp → X → iMessage (Multi-App)",
     description:
       "Multi-app creator operations episode with group chat pressure, heads-up banner bait, X thread escalation, iMessage follow-up, overlays, BGM, keyboard, and camera direction.",
     category: "showcase",
-    tags: ["v2", "creator", "chat", "whatsapp", "x", "imessage", "overlay", "bgm"],
-  },
-  config: {
+    tags: [
+      "v2",
+      "creator",
+      "chat",
+      "whatsapp",
+      "x",
+      "imessage",
+      "overlay",
+      "bgm",
+    ],
     format: "1080x1920",
-    durationInFrames: 1500, // 50s @ 30fps
-    apps: ["app_whatsapp", "app_x", "app_imessage"],
+    fps: 30,
+    duration: "50s",
+    pacing: { hold: 0, settle: 0, typing: false },
   },
-  build: () =>
-    episode("v2-creator-group-chat-multiapp", { fps: 30, duration: "50s" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         installedApps: ["app_whatsapp", "app_x", "app_imessage"],
@@ -26,76 +33,86 @@ export default defineEpisode({
           network: "5G",
         },
       })
-      .snapshot("app_x", "phone", {
-        schemaVersion: 2,
-        users: [
-          {
-            id: "u_me",
-            name: "Me",
-            handle: "studiolead",
-            followers: 4200,
-            following: 300,
-            verified: null,
-          },
-          {
-            id: "u_op",
-            name: "Edit Desk",
-            handle: "editdesk",
-            followers: 54000,
-            following: 900,
-            verified: "blue",
-          },
-          {
-            id: "u_1",
-            name: "Mina",
-            handle: "mina",
-            followers: 12000,
-            following: 980,
-            verified: null,
-          },
-          {
-            id: "u_2",
-            name: "Omar",
-            handle: "omar",
-            followers: 8800,
-            following: 420,
-            verified: null,
-          },
-        ],
-        tweets: [
-          {
-            id: "tw_op",
-            authorId: "u_op",
-            text: "The studio called it 'strategic timing' and now the audience is editing the recap for them.",
-            createdAt: new Date("2025-06-26T21:38:00Z").getTime(),
-            viewCount: 180000,
-            shareCount: 3100,
-            bookmarkCount: 12000,
-          },
-          {
-            id: "tw_r1",
-            authorId: "u_1",
-            text: "If the audience can quote the delay, it is already part of the episode.",
-            replyToId: "tw_op",
-            createdAt: new Date("2025-06-26T21:39:00Z").getTime(),
-            viewCount: 92000,
-            shareCount: 1100,
-            bookmarkCount: 3600,
-          },
-          {
-            id: "tw_r2",
-            authorId: "u_2",
-            text: "The second act wrote itself. Now the team has to land the response.",
-            replyToId: "tw_op",
-            createdAt: new Date("2025-06-26T21:40:00Z").getTime(),
-            viewCount: 76000,
-            shareCount: 900,
-            bookmarkCount: 3100,
-          },
-        ],
-        currentUserId: "u_me",
-      }, { version: 2 })
-      .view("app_x", "phone", { schemaVersion: 2, screen: "timeline" }, { version: 2 })
+      .snapshot(
+        "app_x",
+        "phone",
+        {
+          schemaVersion: 2,
+          users: [
+            {
+              id: "u_me",
+              name: "Me",
+              handle: "studiolead",
+              followers: 4200,
+              following: 300,
+              verified: null,
+            },
+            {
+              id: "u_op",
+              name: "Edit Desk",
+              handle: "editdesk",
+              followers: 54000,
+              following: 900,
+              verified: "blue",
+            },
+            {
+              id: "u_1",
+              name: "Mina",
+              handle: "mina",
+              followers: 12000,
+              following: 980,
+              verified: null,
+            },
+            {
+              id: "u_2",
+              name: "Omar",
+              handle: "omar",
+              followers: 8800,
+              following: 420,
+              verified: null,
+            },
+          ],
+          tweets: [
+            {
+              id: "tw_op",
+              authorId: "u_op",
+              text: "The studio called it 'strategic timing' and now the audience is editing the recap for them.",
+              createdAt: new Date("2025-06-26T21:38:00Z").getTime(),
+              viewCount: 180000,
+              shareCount: 3100,
+              bookmarkCount: 12000,
+            },
+            {
+              id: "tw_r1",
+              authorId: "u_1",
+              text: "If the audience can quote the delay, it is already part of the episode.",
+              replyToId: "tw_op",
+              createdAt: new Date("2025-06-26T21:39:00Z").getTime(),
+              viewCount: 92000,
+              shareCount: 1100,
+              bookmarkCount: 3600,
+            },
+            {
+              id: "tw_r2",
+              authorId: "u_2",
+              text: "The second act wrote itself. Now the team has to land the response.",
+              replyToId: "tw_op",
+              createdAt: new Date("2025-06-26T21:40:00Z").getTime(),
+              viewCount: 76000,
+              shareCount: 900,
+              bookmarkCount: 3100,
+            },
+          ],
+          currentUserId: "u_me",
+        },
+        { version: 2 },
+      )
+      .view(
+        "app_x",
+        "phone",
+        { schemaVersion: 2, screen: "timeline" },
+        { version: 2 },
+      )
       .snapshot("app_whatsapp", "phone", {
         conversations: [
           {
@@ -187,61 +204,102 @@ export default defineEpisode({
       // ============================================
       // WHATSAPP (group chat)
       // ============================================
-      .scene("war room", { at: "0s", duration: "13s" }, (scene) => {
-        scene.whatsapp("phone", "grp_chat", (wa) => {
-          wa.switchTo("grp_chat", "0s");
+      .scene(
+        "war room",
+        (scene) => {
+          scene.whatsapp("phone", "grp_chat", (wa) => {
+            wa.switchTo("grp_chat", "0s");
 
-          wa.at("1.2s").receive("Mina", "The teaser is out and the timing comment is everywhere.");
-          wa.at("2.2s").receive("Omar", "Caption team says the audience made their own hook.");
-          wa.at("3.1s").receive(
-            "Tess",
-            "We need one controlled reply before this becomes the whole launch.",
-          );
+            wa.at("1.2s").receive(
+              "Mina",
+              "The teaser is out and the timing comment is everywhere.",
+            );
+            wa.at("2.2s").receive(
+              "Omar",
+              "Caption team says the audience made their own hook.",
+            );
+            wa.at("3.1s").receive(
+              "Tess",
+              "We need one controlled reply before this becomes the whole launch.",
+            );
 
-          wa.span("3.9s", "4.6s").typing("Jay");
-          wa.at("4.7s").receive("Jay", "The thread is calling it strategic timing. Lean into it.");
+            wa.span("3.9s", "4.6s").typing("Jay");
+            wa.at("4.7s").receive(
+              "Jay",
+              "The thread is calling it strategic timing. Lean into it.",
+            );
 
-          // Reply beat.
-          wa.at("7.8s").send("It was pacing. We held the reveal for the second beat.", {});
+            // Reply beat.
+            wa.at("7.8s").send(
+              "It was pacing. We held the reveal for the second beat.",
+              {},
+            );
 
-          wa.at("10.8s").receive("Omar", "That line is either brilliant or a screenshot forever.");
-          wa.at("12.6s").receive("Mina", "Open X. The thread is moving faster than the edit.");
-        });
-      })
+            wa.at("10.8s").receive(
+              "Omar",
+              "That line is either brilliant or a screenshot forever.",
+            );
+            wa.at("12.6s").receive(
+              "Mina",
+              "Open X. The thread is moving faster than the edit.",
+            );
+          });
+        },
+        { at: "0s", duration: "13s" },
+      )
 
       // ============================================
       // X (banter thread)
       // ============================================
-      .scene("public response", { at: "16s", duration: "11s" }, (scene) => {
-        scene.x("phone", (x) => {
-          x.at("0.4s").navigate("tweet", { tweetId: "tw_op" });
-          x.at("2s").viewTweet("tw_op");
+      .scene(
+        "public response",
+        (scene) => {
+          scene.x("phone", (x) => {
+            x.at("0.4s").navigate("tweet", { tweetId: "tw_op" });
+            x.at("2s").viewTweet("tw_op");
 
-          // Compose a quote response (typed).
-          x.at("6s").navigate("compose");
-          x.at("10s").postTweet({
-            authorId: "u_me",
-            text: "Strategic timing means the reveal lands when the audience is already watching.",
-            createdAt: new Date("2025-06-26T21:41:10Z").getTime(),
-            viewCount: 1900,
-            shareCount: 40,
-            bookmarkCount: 130,
+            // Compose a quote response (typed).
+            x.at("6s").navigate("compose");
+            x.at("10s").postTweet({
+              authorId: "u_me",
+              text: "Strategic timing means the reveal lands when the audience is already watching.",
+              createdAt: new Date("2025-06-26T21:41:10Z").getTime(),
+              viewCount: 1900,
+              shareCount: 40,
+              bookmarkCount: 130,
+            });
+            x.at("10.2s").navigate("timeline");
           });
-          x.at("10.2s").navigate("timeline");
-        });
-      })
+        },
+        { at: "16s", duration: "11s" },
+      )
 
       // ============================================
       // iMessage (producer reality check)
       // ============================================
-      .scene("producer reality check", { at: "34.5s", duration: "12.5s" }, (scene) => {
-        scene.imessage("phone", "im_producer", (im) => {
-          im.at("0.9s").openConversation("im_producer");
-          im.at("2.5s").receive("Producer", "I saw the reply. Is this planned?");
-          im.at("4.5s").receive("Producer", "If it is planned, send the next beat now.");
-          im.at("7.5s").send("Give me five minutes. Turning the thread into act two.", {});
-          im.at("11.5s").receive("Producer", "Good. Make it look intentional.");
-        });
-      })
-      .build(),
-});
+      .scene(
+        "producer reality check",
+        (scene) => {
+          scene.imessage("phone", "im_producer", (im) => {
+            im.at("0.9s").openConversation("im_producer");
+            im.at("2.5s").receive(
+              "Producer",
+              "I saw the reply. Is this planned?",
+            );
+            im.at("4.5s").receive(
+              "Producer",
+              "If it is planned, send the next beat now.",
+            );
+            im.at("7.5s").send(
+              "Give me five minutes. Turning the thread into act two.",
+              {},
+            );
+            im.at("11.5s").receive(
+              "Producer",
+              "Good. Make it look intentional.",
+            );
+          });
+        },
+        { at: "34.5s", duration: "12.5s" },
+      ),
+);

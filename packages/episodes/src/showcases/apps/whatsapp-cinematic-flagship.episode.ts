@@ -1,5 +1,4 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 import { whatsappCinematicFlagship } from "./whatsapp-cinematic-flagship.camera.js";
 
 const baseTime = new Date("2026-07-20T20:42:00.000Z").getTime();
@@ -11,8 +10,8 @@ const readyMedia = {
   playbackProgress: 0,
 };
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "whatsapp-cinematic-flagship",
     title: "WhatsApp Cinematic Flagship",
     description:
@@ -32,18 +31,12 @@ export default defineEpisode({
       "picture-in-picture",
       "social-video",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1080,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "36s",
   },
-  build: () =>
-    episode("whatsapp-cinematic-flagship", {
-      fps: 30,
-      duration: "36s",
-      title: "WhatsApp Cinematic Flagship",
-    })
+  (story) =>
+    story
       .device("creator_ios", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -310,9 +303,11 @@ export default defineEpisode({
           preset: "topLeft",
           durationFrames: 72,
         });
-        overlay.at("24.2s").caption("Two devices. One deterministic timeline.", {
-          durationFrames: 54,
-        });
+        overlay
+          .at("24.2s")
+          .caption("Two devices. One deterministic timeline.", {
+            durationFrames: 54,
+          });
         overlay.at("33.1s").cliffhanger("WHATSAPP · DIRECTED BY SUBJECTS", {
           durationFrames: 78,
           intensity: 1,
@@ -347,24 +342,31 @@ export default defineEpisode({
       .whatsapp("creator_ios", "launch_room", (whatsapp) => {
         whatsapp.openChatList("0s");
         whatsapp.switchTo("launch_room", "2.2s");
-        whatsapp.at("4s").receive("Mira", "The private cut is already at 92K views.", {
-          messageId: "ios_velocity",
-        });
-        whatsapp.at("6.2s").send("Lock comments. Publish the clean export. I’ll handle the chat.", {
-          messageId: "ios_command",
-          input: {
-            duration: "2.4s",
-            style: "fast",
-            locale: "en-US",
-            keyboard: {
-              platform: "ios",
-              appearance: "light",
-              returnKey: "send",
-              autocapitalization: "sentences",
-              autocorrection: true,
+        whatsapp
+          .at("4s")
+          .receive("Mira", "The private cut is already at 92K views.", {
+            messageId: "ios_velocity",
+          });
+        whatsapp
+          .at("6.2s")
+          .send(
+            "Lock comments. Publish the clean export. I’ll handle the chat.",
+            {
+              messageId: "ios_command",
+              input: {
+                duration: "2.4s",
+                style: "fast",
+                locale: "en-US",
+                keyboard: {
+                  platform: "ios",
+                  appearance: "light",
+                  returnKey: "send",
+                  autocapitalization: "sentences",
+                  autocorrection: true,
+                },
+              },
             },
-          },
-        });
+          );
         whatsapp.at("9.8s").startGesture("ios_velocity", "long_press");
         whatsapp.at("10.2s").completeGesture("ios_velocity");
         whatsapp.at("11.5s").cancelGesture("ios_velocity");
@@ -392,9 +394,11 @@ export default defineEpisode({
       .whatsapp("launch_android", "cairo_launch", (whatsapp) => {
         whatsapp.openChatList("0s");
         whatsapp.switchTo("cairo_launch", "19.8s");
-        whatsapp.at("20.2s").receive("نور", "وصلنا إلى مئة ألف مشاهدة. النسخة النظيفة تتصدر.", {
-          messageId: "ar_velocity",
-        });
+        whatsapp
+          .at("20.2s")
+          .receive("نور", "وصلنا إلى مئة ألف مشاهدة. النسخة النظيفة تتصدر.", {
+            messageId: "ar_velocity",
+          });
         whatsapp.at("21.4s").startGesture("ar_velocity", "swipe_reply");
         whatsapp.at("21.9s").updateGesture("ar_velocity", 0.61);
         whatsapp.at("22.35s").updateGesture("ar_velocity", 0.97);
@@ -406,6 +410,5 @@ export default defineEpisode({
         whatsapp.at("23.45s").dismissReplyComposer();
         whatsapp.openUpdates("24.4s");
         whatsapp.openCalls("30.4s");
-      })
-      .build(),
-});
+      }),
+);

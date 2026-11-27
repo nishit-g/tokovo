@@ -21,3 +21,5 @@ export type {
   WhatsAppMessageGesture,
   WhatsAppReplyComposerState,
 } from "../types/interactions.js";
+
+export { createWhatsAppChat } from "../bootstrap.js";

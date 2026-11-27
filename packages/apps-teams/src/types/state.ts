@@ -20,7 +20,9 @@ export interface TeamsUiState {
 }
 
 export interface TeamsState extends TeamsEntityMaps {
+  currentUserId: string;
   viewMode: ViewKind;
+  conversationId?: string;
   screen: TeamsScreen;
   ui: TeamsUiState;
   activeDmId?: string;

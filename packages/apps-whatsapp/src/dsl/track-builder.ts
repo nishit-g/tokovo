@@ -1,3 +1,4 @@
+import { parseTimeToFrames as parseTime } from "@tokovo/core";
 /**
  * WhatsApp v2 Track Builder - App-specific track for WhatsApp events
  *
@@ -10,12 +11,7 @@
  * @see docs/WHATSAPP.md
  */
 
-import type {
-  InputCadenceIR,
-  InputDirectionIR,
-  InputKeyboardIR,
-  InputSourceIR,
-} from "@tokovo/ir";
+import type { StructuredTextInputOptions } from "@tokovo/ir";
 import type { WhatsAppTrackEvent, WhatsAppEventType } from "../types/events.js";
 import type { WhatsAppLocale } from "../localization/index.js";
 import type { WhatsAppMessageGesture } from "../types/interactions.js";
@@ -41,24 +37,7 @@ export interface SendOptions {
   input?: WhatsAppSendInputOptions;
 }
 
-export interface WhatsAppSendInputOptions {
-  /** Exact authored typing window. Omit to use deterministic natural cadence. */
-  duration?: string | number;
-  style?: InputCadenceIR["style"];
-  id?: string;
-  locale?: string;
-  direction?: InputDirectionIR;
-  source?: InputSourceIR;
-  seed?: string | number;
-  cadence?: InputCadenceIR;
-  keyboard?: InputKeyboardIR;
-  correction?: {
-    typed: string;
-    replace: string;
-    with: string;
-    pauseFrames?: number;
-  };
-}
+export type WhatsAppSendInputOptions = StructuredTextInputOptions;
 
 export interface WhatsAppSendInputIntent {
   deviceId: string;
@@ -69,9 +48,7 @@ export interface WhatsAppSendInputIntent {
   input: WhatsAppSendInputOptions;
 }
 
-export type AddWhatsAppSendInputIntent = (
-  intent: WhatsAppSendInputIntent,
-) => void;
+export type AddWhatsAppSendInputIntent = (intent: WhatsAppSendInputIntent) => void;
 
 export interface ImageOptions {
   messageId?: string;
@@ -98,12 +75,9 @@ export class WhatsAppPointBuilder {
     private _events: WhatsAppTrackEvent[],
     private _getOrder: GetDeclarationOrder,
     private _addInputIntent?: AddWhatsAppSendInputIntent,
-  ) { }
+  ) {}
 
-  private _push<T extends WhatsAppEventType>(
-    type: T,
-    payload: Record<string, unknown>,
-  ): void {
+  private _push<T extends WhatsAppEventType>(type: T, payload: Record<string, unknown>): void {
     this._events.push({
       at: this._frame,
       deviceId: this._deviceId,
@@ -372,8 +346,15 @@ export class WhatsAppPointBuilder {
   }
 
   /** Scroll a tab's content in logical points; its position survives navigation. */
-  scrollScreen(screen: "chats" | "calls" | "updates" | "communities" | "settings", offset: number, duration: string | number = "0.3s"): void {
-    this._pushGlobal("NAVIGATE_SCREEN", { screen, scroll: { offset, durationFrames: parseTime(duration, this._fps) } });
+  scrollScreen(
+    screen: "chats" | "calls" | "updates" | "communities" | "settings",
+    offset: number,
+    duration: string | number = "0.3s",
+  ): void {
+    this._pushGlobal("NAVIGATE_SCREEN", {
+      screen,
+      scroll: { offset, durationFrames: parseTime(duration, this._fps) },
+    });
   }
 
   receiveSticker(from: string, url: string, options: { messageId?: string } = {}): void {
@@ -393,7 +374,13 @@ export class WhatsAppPointBuilder {
 
   receiveDocument(
     from: string,
-    options: { fileName: string; fileSize: string; fileType?: string; messageId?: string; url?: string },
+    options: {
+      fileName: string;
+      fileSize: string;
+      fileType?: string;
+      messageId?: string;
+      url?: string;
+    },
   ): void {
     const fileSizeBytes = parseFileSizeToBytes(options.fileSize);
     const fileSize = fileSizeBytes ?? options.fileSize;
@@ -527,19 +514,11 @@ export class WhatsAppPointBuilder {
     });
   }
 
-  addGroupMember(
-    memberId: string,
-    memberName: string,
-    addedBy: string = "me",
-  ): void {
+  addGroupMember(memberId: string, memberName: string, addedBy: string = "me"): void {
     this._push("GROUP_MEMBER_ADDED", { memberId, memberName, addedBy });
   }
 
-  removeGroupMember(
-    memberId: string,
-    memberName: string,
-    removedBy: string = "me",
-  ): void {
+  removeGroupMember(memberId: string, memberName: string, removedBy: string = "me"): void {
     this._push("GROUP_MEMBER_REMOVED", { memberId, memberName, removedBy });
   }
 
@@ -605,7 +584,7 @@ export class WhatsAppSpanBuilder {
     private _conversationId: string,
     private _events: WhatsAppTrackEvent[],
     private _getOrder: GetDeclarationOrder,
-  ) { }
+  ) {}
 
   /**
    * Show typing indicator for the span duration.
@@ -649,17 +628,6 @@ export class WhatsAppSpanBuilder {
 /**
  * Parse time to frames.
  */
-function parseTime(time: string | number, fps: number): number {
-  if (typeof time === "number") return Math.round(time);
-  const trimmed = time.trim();
-  if (trimmed.endsWith("ms")) {
-    return Math.round((parseFloat(trimmed.slice(0, -2)) / 1000) * fps);
-  }
-  if (trimmed.endsWith("s")) {
-    return Math.round(parseFloat(trimmed.slice(0, -1)) * fps);
-  }
-  return Math.round(parseFloat(trimmed));
-}
 
 export class WhatsAppTrackBuilder {
   _events: WhatsAppTrackEvent[] = [];
@@ -840,7 +808,6 @@ export class WhatsAppTrackBuilder {
       _declarationOrder: this._getOrder(),
     });
   }
-
 }
 
 /**
@@ -853,11 +820,5 @@ export function createWhatsAppTrackBuilder(
   getOrder: GetDeclarationOrder,
   addInputIntent?: AddWhatsAppSendInputIntent,
 ): WhatsAppTrackBuilder {
-  return new WhatsAppTrackBuilder(
-    fps,
-    deviceId,
-    conversationId,
-    getOrder,
-    addInputIntent,
-  );
+  return new WhatsAppTrackBuilder(fps, deviceId, conversationId, getOrder, addInputIntent);
 }

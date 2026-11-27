@@ -391,7 +391,8 @@ export function computeChatLayout(
             "easeOut",
           ));
     }
-    semanticRegions[item.id].rect = item.rect!;
+    if (!item.rect) throw new Error(`WhatsApp message "${item.id}" is missing its layout rectangle`);
+    semanticRegions[item.id].rect = item.rect;
   }
   const animatedBottom = rawContentBottom - pendingHeight;
   if (typingLayout) {
@@ -401,7 +402,8 @@ export function computeChatLayout(
         ...typingLayout.rect,
         y: typingLayout.rect.y - pendingHeight,
       };
-    semanticRegions.typing_indicator.rect = typingLayout.rect!;
+    if (!typingLayout.rect) throw new Error("WhatsApp typing indicator is missing its layout rectangle");
+    semanticRegions.typing_indicator.rect = typingLayout.rect;
   }
   const topOffset = threadTop - config.spacing.global.topPadding;
   const bottomOffset = threadBottom - animatedBottom;

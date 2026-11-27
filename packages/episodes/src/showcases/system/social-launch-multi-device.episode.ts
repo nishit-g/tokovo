@@ -1,8 +1,7 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "social-launch-multi-device",
     title: "The Private Cut Went Public",
     description:
@@ -22,20 +21,14 @@ export default defineEpisode({
       "x",
       "instagram",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1140,
-    apps: ["app_whatsapp", "app_x", "app_instagram"],
+    fps: 30,
+    duration: "38s",
   },
-  build: () => {
+  (story) => {
     const baseTs = new Date("2026-07-20T20:40:00Z").getTime();
 
-    return episode("social-launch-multi-device", {
-      fps: 30,
-      duration: "38s",
-      title: "The Private Cut Went Public",
-    })
+    return story
       .device("creator_phone", "iphone16", {
         app: "app_whatsapp",
         screenRecording: true,
@@ -99,68 +92,78 @@ export default defineEpisode({
         ],
       })
       .view("app_whatsapp", "creator_phone", { screen: "chats" })
-      .snapshot("app_x", "audience_phone", {
-        schemaVersion: 2,
-        currentUserId: "x_viewer",
-        users: [
-          {
-            id: "x_viewer",
-            name: "Ari",
-            handle: "ariscrolls",
-            bio: "Watching launch night happen in public.",
-            avatarUrl: "/avatars/avatar-alex.jpg",
-            followers: 18_200,
-            following: 610,
-            verified: "blue",
-          },
-          {
-            id: "x_leakwatch",
-            name: "Launch Watch",
-            handle: "launchwatch",
-            bio: "The internet's unofficial launch monitor.",
-            avatarUrl: "/avatars/avatar-arsh.jpg",
-            followers: 482_000,
-            following: 91,
-            verified: "gold",
-          },
-          {
-            id: "x_editor",
-            name: "Noa Frames",
-            handle: "noaframes",
-            avatarUrl: "/avatars/avatar-priya.jpg",
-            followers: 84_000,
-            following: 340,
-            verified: null,
-          },
-        ],
-        follows: [
-          { followerId: "x_viewer", followingId: "x_leakwatch" },
-          { followerId: "x_viewer", followingId: "x_editor" },
-        ],
-        tweets: [
-          {
-            id: "x_private_cut",
-            authorId: "x_leakwatch",
-            text: "A private launch cut just escaped the group chat. The unfinished version is now the version everyone is watching.",
-            createdAt: baseTs - 42_000,
-            media: {
-              type: "video",
-              aspect: "wide",
-              urls: ["/media/launch-clip.mp4"],
-                durationSeconds: 2.669333,
+      .snapshot(
+        "app_x",
+        "audience_phone",
+        {
+          schemaVersion: 2,
+          currentUserId: "x_viewer",
+          users: [
+            {
+              id: "x_viewer",
+              name: "Ari",
+              handle: "ariscrolls",
+              bio: "Watching launch night happen in public.",
+              avatarUrl: "/avatars/avatar-alex.jpg",
+              followers: 18_200,
+              following: 610,
+              verified: "blue",
             },
-            hashtags: ["launchnight"],
-            viewCount: 84_200,
-            shareCount: 6_800,
-            bookmarkCount: 12_400,
-          },
-        ],
-      }, { version: 2 })
-      .view("app_x", "audience_phone", {
-        schemaVersion: 2,
-        screen: "timeline",
-        timelineTab: "forYou",
-      }, { version: 2 })
+            {
+              id: "x_leakwatch",
+              name: "Launch Watch",
+              handle: "launchwatch",
+              bio: "The internet's unofficial launch monitor.",
+              avatarUrl: "/avatars/avatar-arsh.jpg",
+              followers: 482_000,
+              following: 91,
+              verified: "gold",
+            },
+            {
+              id: "x_editor",
+              name: "Noa Frames",
+              handle: "noaframes",
+              avatarUrl: "/avatars/avatar-priya.jpg",
+              followers: 84_000,
+              following: 340,
+              verified: null,
+            },
+          ],
+          follows: [
+            { followerId: "x_viewer", followingId: "x_leakwatch" },
+            { followerId: "x_viewer", followingId: "x_editor" },
+          ],
+          tweets: [
+            {
+              id: "x_private_cut",
+              authorId: "x_leakwatch",
+              text: "A private launch cut just escaped the group chat. The unfinished version is now the version everyone is watching.",
+              createdAt: baseTs - 42_000,
+              media: {
+                type: "video",
+                aspect: "wide",
+                urls: ["/media/launch-clip.mp4"],
+                durationSeconds: 2.669333,
+              },
+              hashtags: ["launchnight"],
+              viewCount: 84_200,
+              shareCount: 6_800,
+              bookmarkCount: 12_400,
+            },
+          ],
+        },
+        { version: 2 },
+      )
+      .view(
+        "app_x",
+        "audience_phone",
+        {
+          schemaVersion: 2,
+          screen: "timeline",
+          timelineTab: "forYou",
+        },
+        { version: 2 },
+      )
       .snapshot("app_instagram", "creator_phone", {
         currentUserId: "ig_creator",
         users: [
@@ -190,7 +193,8 @@ export default defineEpisode({
             id: "ig_launch_post",
             authorId: "ig_noa",
             imageUrl: "/media/founder-whiteboard.jpg",
-            caption: "POV: the private launch cut escaped before the final export.",
+            caption:
+              "POV: the private launch cut escaped before the final export.",
             createdAt: baseTs - 35_000,
             location: "Launch Room",
             likeCount: 19_400,
@@ -251,9 +255,11 @@ export default defineEpisode({
           durationFrames: 105,
           intensity: 0.96,
         });
-        overlay.at("11.5s").caption("One leak. Two phones. The timeline splits.", {
-          durationFrames: 120,
-        });
+        overlay
+          .at("11.5s")
+          .caption("One leak. Two phones. The timeline splits.", {
+            durationFrames: 120,
+          });
         overlay.at("22.5s").receipt("WhatsApp → X → Instagram", {
           preset: "topLeft",
           durationFrames: 150,
@@ -291,8 +297,12 @@ export default defineEpisode({
         whatsapp.openChatList("0s");
         whatsapp.switchTo("launch_room", "1.8s");
         whatsapp.at("3s").receive("Mira", "The private cut is public.");
-        whatsapp.at("4.3s").receive("Noa", "Do not open X unless you are ready.");
-        whatsapp.at("9s").send("Nobody repost it. I am pulling the link now.", {});
+        whatsapp
+          .at("4.3s")
+          .receive("Noa", "Do not open X unless you are ready.");
+        whatsapp
+          .at("9s")
+          .send("Nobody repost it. I am pulling the link now.", {});
         whatsapp.at("10.8s").receive("Dev", "Too late. X is already at 84K.");
       })
       .x("audience_phone", (x) => {
@@ -352,7 +362,6 @@ export default defineEpisode({
           text: "The clean cut. Everywhere. Right now.",
           createdAt: baseTs + 58_000,
         });
-      })
-      .build();
+      });
   },
-});
+);

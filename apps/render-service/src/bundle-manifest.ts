@@ -27,6 +27,7 @@ const WORKSPACE_PACKAGE_DIRS = [
   "packages/background",
   "packages/camera",
   "packages/compiler",
+  "packages/composition",
   "packages/core",
   "packages/device-keyboard",
   "packages/device-notifications",
@@ -65,6 +66,7 @@ const CAMERA_LAYER_PAINTER_INPUT_DIRS = [
   "packages/apps-x/dist",
   "packages/background/dist",
   "packages/compiler/dist",
+  "packages/composition/dist",
   "packages/core/dist",
   "packages/device-keyboard/dist",
   "packages/device-notifications/dist",
@@ -74,6 +76,7 @@ const CAMERA_LAYER_PAINTER_INPUT_DIRS = [
   "packages/react/dist",
   "packages/renderer/dist",
   "packages/stage/dist",
+  "packages/visual-system/dist",
   "packages/voice/dist",
 ];
 

@@ -18,6 +18,9 @@
     },
     "./camera-diagnostics": {
       "default": "./src/camera-diagnostics.ts"
+    },
+    "./authoring-diagnostics": {
+      "default": "./src/authoring-diagnostics.ts"
     }
   },
   "scripts": {

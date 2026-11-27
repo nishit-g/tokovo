@@ -28,7 +28,7 @@ describe("The Apology Template Went Live", () => {
       "app_x",
       "app_instagram",
     ]);
-    expect(cinematics?.storySignature).toBe(prepared.eventSignature);
+    expect(cinematics?.storySignature).toMatch(/^[a-f0-9]{16}$/);
     expect(cinematics?.defaultCameraPlanId).toBe("directed");
     expect(
       cinematics?.cameraPrograms.map((program) => program.plan.id),

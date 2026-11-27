@@ -46,6 +46,15 @@ describe("Snapchat Reducer", () => {
     expect(conv?.messages[0].fromMe).toBe(true);
   });
 
+  it("classifies video attachments as video snaps", () => {
+    const world = runReducer(createTestWorldState(), {
+      at: 0, kind: "APP", deviceId: "phone", appId: "app_snapchat", type: "SNAPCHAT_MESSAGE_RECEIVE",
+      payload: { conversationId: "c1", from: "Contact", text: "Proof", attachments: [{ kind: "video", url: "/media/proof.mp4", duration: 4 }] },
+    });
+    const message = (world.appInstances["phone:app_snapchat"] as SnapchatState).conversations?.c1.messages[0];
+    expect(message).toMatchObject({ kind: "snap", snapType: "video" });
+  });
+
   it("MESSAGE_RECEIVE increments unread count", () => {
     const state = createTestWorldState();
     const nextState = runReducer(state, {
@@ -114,6 +123,7 @@ describe("Snapchat Reducer", () => {
 
     const conv = (opened.appInstances?.["phone:app_snapchat"] as SnapchatState | undefined)
       ?.conversations?.["c1"];
+    expect((opened.appInstances["phone:app_snapchat"] as SnapchatState).statusBarTheme).toBe("dark");
     expect(conv?.messages[0].snapOpened).toBe(true);
     expect(conv?.messages[0].status).toBe("opened");
   });

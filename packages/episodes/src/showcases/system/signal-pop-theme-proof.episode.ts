@@ -1,11 +1,10 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 import { signalPopThemeProofCamera } from "./signal-pop-theme-proof.camera.js";
 
 const baseTime = new Date("2026-07-24T18:30:00.000Z").getTime();
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "signal-pop-theme-proof",
     title: "Signal Pop Theme Proof",
     description:
@@ -25,18 +24,12 @@ export default defineEpisode({
       "notifications",
       "camera",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 720,
-    apps: ["app_whatsapp", "app_x"],
+    fps: 30,
+    duration: "24s",
   },
-  build: () =>
-    episode("signal-pop-theme-proof", {
-      fps: 30,
-      duration: "24s",
-      title: "Signal Pop Theme Proof",
-    })
+  (story) =>
+    story
       .device("signal_whatsapp", "iphone16", {
         app: "app_whatsapp",
         appearance: "dark",
@@ -246,6 +239,5 @@ export default defineEpisode({
           fadeIn: "1.2s",
           fadeOut: "2s",
         });
-      })
-      .build(),
-});
+      }),
+);

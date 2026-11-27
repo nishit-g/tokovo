@@ -7,6 +7,7 @@ import { TeamsCinematicSubjects } from "../camera/subjects.js";
 import { dmTarget, threadTarget } from "../dsl/index.js";
 import { teamsReducer } from "../runtime/reducer.js";
 import { produce } from "immer";
+import { teamsMessageGeometry } from "../layout/message.js";
 import { teamsBootstrap } from "../bootstrap.js";
 
 function createWorld(): WorldState {
@@ -166,7 +167,39 @@ describe("teams layout semantic subjects", () => {
       deviceId: "phone",
     });
 
+    for (let index = 0; index < 16; index++) {
+      world = reduce(world, {
+        at: index + 5,
+        kind: "APP",
+        appId: "app_teams",
+        deviceId: "phone",
+        type: "TEAMS_MESSAGE_RECEIVE",
+        payload: {
+          target: threadTarget("launch", "th_1"),
+          senderId: "u_pm",
+          messageId: `history-${index}`,
+          text: "A long update with enough words to wrap across multiple lines in this conversation.",
+          replyToMessageId: "m1",
+        },
+      });
+    }
     const layout = computeTeamsChatLayout(baseCtx(world, "CHAT"));
+    const state = world.appInstances["phone:app_teams"] as ReturnType<
+      typeof createTeamsInitialState
+    >;
+    const last = layout.messageLayouts["history-15"];
+    const geometry = teamsMessageGeometry(
+      state.messages["history-15"],
+      393,
+      state.messages.m1.text,
+    );
+    expect(layout.scrollY).toBeGreaterThan(0);
+    expect(last.height).toBe(geometry.height);
+    expect(last.rect?.width).toBe(geometry.width);
+    expect(last.y + last.height).toBeLessThanOrEqual(
+      layout.semantic!.regions.teams_composer.rect.y,
+    );
+    expect(layout.semantic!.regions["teams_message_history-15"].rect).toEqual(last.rect);
     const subjects = TeamsCinematicSubjects.project(world, layout, "phone");
     const lastMessageId = layout.semantic?.groups.message.at(-1);
 

@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "notification-system-exhaustive",
     title: "Notification System Exhaustive",
     description:
@@ -12,18 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 110,
     tags: ["system", "notifications", "stacking", "lockscreen", "headsup"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 900,
-    apps: ["app_whatsapp", "app_instagram", "app_teams", "app_linkedin"],
+    fps: 30,
+    duration: "30s",
   },
-  build: () =>
-    episode("notification-system-exhaustive", {
-      fps: 30,
-      duration: "30s",
-      title: "Notification System Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "dark",
@@ -143,6 +136,5 @@ export default defineEpisode({
         notifications.at("24.0s").openCenter();
         notifications.at("26.5s").dismiss("n_teams_2");
         notifications.at("28.0s").closeCenter();
-      })
-      .build(),
-});
+      }),
+);

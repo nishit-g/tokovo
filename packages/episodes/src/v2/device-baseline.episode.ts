@@ -1,22 +1,27 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "v2-device-baseline",
     title: "V2 Baseline: Device Realism (Lockscreen → Unlock → App Switch)",
     description:
       "Baseline episode for future authoring: lockscreen notification, deterministic unlock, screen recording indicator, app open transition, and keyboard typing.",
     category: "showcase",
-    tags: ["v2", "device", "lockscreen", "unlock", "recording", "keyboard", "transition"],
-  },
-  config: {
+    tags: [
+      "v2",
+      "device",
+      "lockscreen",
+      "unlock",
+      "recording",
+      "keyboard",
+      "transition",
+    ],
     format: "1080x1920",
-    durationInFrames: 720,
-    apps: ["app_whatsapp", "app_x"],
+    fps: 30,
+    duration: "24s",
   },
-  build: () =>
-    episode("v2-device-baseline", { fps: 30, duration: "24s" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         locked: true,
@@ -29,7 +34,9 @@ export default defineEpisode({
         },
       })
       .snapshot("app_whatsapp", "phone", {
-        conversations: [{ id: "dm_bait", name: "Mina", avatar: "/avatars/avatar-maya.jpg" }],
+        conversations: [
+          { id: "dm_bait", name: "Mina", avatar: "/avatars/avatar-maya.jpg" },
+        ],
       })
       .background({ type: "image", src: "/backgrounds/cozy-bedroom.png" })
       .deviceTrack("phone", (d) => {
@@ -61,42 +68,51 @@ export default defineEpisode({
           transition: { durationFrames: 18, style: "platform-default" },
         });
       })
-      .snapshot("app_x", "phone", {
-        schemaVersion: 2,
-        users: [
-          {
-            id: "u_me",
-            name: "Me",
-            handle: "me",
-            followers: 2100,
-            following: 120,
-            verified: null,
-          },
-          {
-            id: "u_him",
-            name: "Him",
-            handle: "him",
-            followers: 54000,
-            following: 500,
-            verified: "blue",
-          },
-        ],
-        tweets: [
-          {
-            id: "tw_1",
-            authorId: "u_him",
-            text: "Receipts at 10.",
-            createdAt: new Date("2025-06-26T09:39:00Z").getTime(),
-            viewCount: 84000,
-            shareCount: 1400,
-            bookmarkCount: 5200,
-          },
-        ],
-      }, { version: 2 })
-      .view("app_x", "phone", { schemaVersion: 2, screen: "timeline" }, { version: 2 })
+      .snapshot(
+        "app_x",
+        "phone",
+        {
+          schemaVersion: 2,
+          users: [
+            {
+              id: "u_me",
+              name: "Me",
+              handle: "me",
+              followers: 2100,
+              following: 120,
+              verified: null,
+            },
+            {
+              id: "u_him",
+              name: "Him",
+              handle: "him",
+              followers: 54000,
+              following: 500,
+              verified: "blue",
+            },
+          ],
+          tweets: [
+            {
+              id: "tw_1",
+              authorId: "u_him",
+              text: "Receipts at 10.",
+              createdAt: new Date("2025-06-26T09:39:00Z").getTime(),
+              viewCount: 84000,
+              shareCount: 1400,
+              bookmarkCount: 5200,
+            },
+          ],
+        },
+        { version: 2 },
+      )
+      .view(
+        "app_x",
+        "phone",
+        { schemaVersion: 2, screen: "timeline" },
+        { version: 2 },
+      )
       .x("phone", (x) => {
         x.at("12.0s").navigate("timeline");
         x.at("13.2s").navigate("tweet", { tweetId: "tw_1" });
-      })
-      .build(),
-});
+      }),
+);

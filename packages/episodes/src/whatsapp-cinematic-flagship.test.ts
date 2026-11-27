@@ -13,7 +13,7 @@ describe("WhatsApp cinematic flagship", () => {
     const cinematics = prepared.cinematics;
 
     expect(ir.devices.map((device) => device.profile)).toEqual(["iphone16", "pixel"]);
-    expect(cinematics?.storySignature).toBe(prepared.eventSignature);
+    expect(cinematics?.storySignature).toMatch(/^[a-f0-9]{16}$/);
     expect(cinematics?.defaultCameraPlanId).toBe("kinetic");
     expect(cinematics?.cameraPrograms.map((program) => program.plan.id)).toEqual([
       "restrained",

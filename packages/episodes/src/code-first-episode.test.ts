@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { prepareInputProgram } from "@tokovo/device-keyboard";
-import { actor, cast, episode } from "./code-first-episode.js";
+import {
+  actor,
+  cast,
+  createEpisodeBuilder as episode,
+} from "./code-first-episode.js";
 
 function buildCanonicalAppTracks() {
   return episode("canonical-app-tracks", { fps: 24, duration: "3s" })
@@ -168,41 +172,53 @@ describe("canonical code-first app tracks", () => {
       }),
     });
 
-    const ir = episode("scene-language", { fps: 30, duration: "12s" })
-      .scene("reveal", { at: "2s", duration: "5s" }, (scene) => {
-        scene.conversation(
-          {
-            app: "whatsapp",
-            deviceId: "phone",
-            conversationId: "dm_riya",
-            currentActor: people.me,
-          },
-          (chat) => {
-            chat.open().wait("1s");
-            const reveal = chat.receive(
-              people.riya,
-              "You should probably see this.",
-              {
-                hold: "1.5s",
-              },
-            );
-            revealSubject = reveal.subject;
-            chat.reply("That explains everything.", reveal, {});
-          },
-        );
-      })
-      .scene("reaction", { at: "8s", duration: "3s" }, (scene) => {
-        scene.social(
-          { app: "x", deviceId: "phone", currentActor: people.me },
-          (social) => {
-            const post = social.post("A normal day online.", {
-              id: "post_reaction",
-            });
-            postSubject = post.subject;
-            social.wait("1s").comment(post, people.riya, "Define normal.");
-          },
-        );
-      })
+    const ir = episode("scene-language", {
+      fps: 30,
+      duration: "12s",
+      pacing: { hold: 0, settle: 0, typing: false },
+    })
+      .scene(
+        "reveal",
+        (scene) => {
+          scene.conversation(
+            {
+              app: "whatsapp",
+              deviceId: "phone",
+              conversationId: "dm_riya",
+              currentActor: people.me,
+            },
+            (chat) => {
+              chat.open().wait("1s");
+              const reveal = chat.receive(
+                people.riya,
+                "You should probably see this.",
+                {
+                  hold: "1.5s",
+                },
+              );
+              revealSubject = reveal.subject;
+              chat.reply("That explains everything.", reveal, {});
+            },
+          );
+        },
+        { at: "2s", duration: "5s" },
+      )
+      .scene(
+        "reaction",
+        (scene) => {
+          scene.social(
+            { app: "x", deviceId: "phone", currentActor: people.me },
+            (social) => {
+              const post = social.post("A normal day online.", {
+                id: "post_reaction",
+              });
+              postSubject = post.subject;
+              social.wait("1s").comment(post, people.riya, "Define normal.");
+            },
+          );
+        },
+        { at: "8s", duration: "3s" },
+      )
       .build();
 
     expect(people.riya.identity("whatsapp")).toMatchObject({
@@ -259,61 +275,14 @@ describe("canonical code-first app tracks", () => {
       duration: "3s",
     });
 
-    builder.scene("all chats", { at: "0s", duration: "2s" }, (scene) => {
-      scene.conversation(
-        {
-          app: "whatsapp",
-          deviceId: "phone",
-          conversationId: "wa",
-          currentActor: me,
-        },
-        (chat) => {
-          chat.send("sent");
-          chat.receive(riya, "received");
-        },
-      );
-      scene.conversation(
-        {
-          app: "imessage",
-          deviceId: "phone",
-          conversationId: "im",
-          currentActor: me,
-        },
-        (chat) => {
-          chat.send("sent");
-          chat.receive(riya, "received");
-        },
-      );
-      scene.conversation(
-        {
-          app: "snapchat",
-          deviceId: "phone",
-          conversationId: "sc",
-          currentActor: me,
-        },
-        (chat) => {
-          chat.send("sent");
-          chat.receive(riya, "received");
-        },
-      );
-      scene.conversation(
-        {
-          app: "teams",
-          deviceId: "phone",
-          conversationId: "teams",
-          currentActor: me,
-        },
-        (chat) => {
-          chat.send("sent");
-          chat.receive(riya, "received");
-        },
-      );
-      for (const app of ["instagram", "linkedin", "x"] as const) {
+    builder.scene(
+      "all chats",
+      (scene) => {
         scene.conversation(
           {
-            app,
+            app: "whatsapp",
             deviceId: "phone",
-            conversationId: `${app}-dm`,
+            conversationId: "wa",
             currentActor: me,
           },
           (chat) => {
@@ -321,8 +290,63 @@ describe("canonical code-first app tracks", () => {
             chat.receive(riya, "received");
           },
         );
-      }
-    });
+        scene.conversation(
+          {
+            app: "imessage",
+            deviceId: "phone",
+            conversationId: "im",
+            currentActor: me,
+          },
+          (chat) => {
+            chat.send("sent");
+            chat.receive(riya, "received");
+          },
+        );
+        scene.conversation(
+          {
+            app: "snapchat",
+            deviceId: "phone",
+            conversationId: "sc",
+            currentActor: me,
+          },
+          (chat) => {
+            chat.send("sent");
+            chat.receive(riya, "received");
+          },
+        );
+        scene.conversation(
+          {
+            app: "teams",
+            deviceId: "phone",
+            conversationId: "teams",
+            currentActor: me,
+          },
+          (chat) => {
+            chat.send("sent");
+            chat.receive(riya, "received");
+          },
+        );
+        for (const app of ["instagram", "linkedin", "x"] as const) {
+          scene.conversation(
+            {
+              app,
+              deviceId: "phone",
+              conversationId: `${app}-dm`,
+              currentActor: me,
+            },
+            (chat) => {
+              chat.send("sent");
+              chat.receive(riya, "received");
+            },
+          );
+        }
+      },
+      {
+        at: "0s",
+        duration: "2s",
+        pacing: { hold: 0, settle: 0, typing: false },
+      },
+    );
 
     const appIds = new Set(
       builder
@@ -347,22 +371,30 @@ describe("canonical code-first app tracks", () => {
     const me = actor("me", { name: "Me" });
     const riya = actor("riya", { name: "Riya" });
     const ir = episode("social-surfaces", { fps: 30, duration: "3s" })
-      .scene("all feeds", { at: "0s", duration: "2s" }, (scene) => {
-        for (const app of ["instagram", "linkedin", "x"] as const) {
-          scene.social(
-            { app, deviceId: "phone", currentActor: me },
-            (social) => {
-              const post = social.post(`post on ${app}`, {
-                ...(app === "instagram"
-                  ? { mediaUrl: "/media/founder-whiteboard.jpg" }
-                  : {}),
-              });
-              social.comment(post, riya, `reply on ${app}`);
-              social.open(post);
-            },
-          );
-        }
-      })
+      .scene(
+        "all feeds",
+        (scene) => {
+          for (const app of ["instagram", "linkedin", "x"] as const) {
+            scene.social(
+              { app, deviceId: "phone", currentActor: me },
+              (social) => {
+                const post = social.post(`post on ${app}`, {
+                  ...(app === "instagram"
+                    ? { mediaUrl: "/media/founder-whiteboard.jpg" }
+                    : {}),
+                });
+                social.comment(post, riya, `reply on ${app}`);
+                social.open(post);
+              },
+            );
+          }
+        },
+        {
+          at: "0s",
+          duration: "2s",
+          pacing: { hold: 0, settle: 0, typing: false },
+        },
+      )
       .build();
 
     expect(
@@ -378,8 +410,8 @@ describe("canonical code-first app tracks", () => {
     expect(() =>
       episode("scene-bounds", { fps: 30, duration: "3s" }).scene(
         "short",
-        { at: "0s", duration: "1s" },
         (scene) => scene.wait("1.1s"),
+        { at: "0s", duration: "1s" },
       ),
     ).toThrow(/exceeds its 30-frame duration/);
   });

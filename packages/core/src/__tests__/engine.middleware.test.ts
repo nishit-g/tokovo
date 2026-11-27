@@ -83,6 +83,39 @@ describe("MiddlewareRegistry", () => {
     expect(core).toHaveBeenCalled();
   });
 
+  it.each(["after-next", "handler-error", "duplicate-next"])(
+    "does not replay a partially applied event after %s",
+    (failure) => {
+      const registry = createMiddlewareRegistry();
+      registry.use({
+        name: "outer",
+        middleware: (_event, _draft, _ctx, next) => next(),
+      });
+      registry.use({
+        name: "inner",
+        middleware: (_event, _draft, _ctx, next) => {
+          next();
+          if (failure === "after-next") throw new Error("after next");
+          if (failure === "duplicate-next") next();
+        },
+      });
+      for (const mode of ["preview", "render"] as const) {
+        const core = vi.fn(() => {
+          if (failure === "handler-error") throw new Error("partially applied");
+        });
+        const execute = () => registry.execute(
+          { kind: "TEST" } as TimelineEvent,
+          {} as WorldState,
+          { frame: 1, mode, eventIndex: 0 },
+          core,
+        );
+        if (mode === "render") expect(execute).toThrow();
+        else expect(execute).not.toThrow();
+        expect(core).toHaveBeenCalledTimes(1);
+      }
+    },
+  );
+
   it("registers middleware via helper", () => {
     const registry = createMiddlewareRegistry();
     const unsub = useMiddleware(registry, "helper", (_event, _draft, _ctx, next) => next());

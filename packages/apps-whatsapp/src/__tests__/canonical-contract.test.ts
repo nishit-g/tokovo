@@ -70,7 +70,8 @@ describe("WhatsApp canonical authoring contract", () => {
     let order = 0;
     const track = new WhatsAppTrackBuilder(30, "phone", "dm", () => order++);
     track.at("1s").scrollScreen("calls", 200, "1s");
-    const state = selectAppState(reduceTrack(world(), track), "phone")!;
+    const state = selectAppState(reduceTrack(world(), track), "phone");
+    if (!state) throw new Error("Expected WhatsApp state");
     expect(selectScreenScroll(state, 30)).toBe(0);
     expect(selectScreenScroll(state, 45)).toBe(175);
     expect(selectScreenScroll(state, 60)).toBe(200);

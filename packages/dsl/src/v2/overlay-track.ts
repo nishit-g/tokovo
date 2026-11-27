@@ -121,7 +121,7 @@ export class OverlayTrackBuilder {
 
   at(time: string | number): OverlayPointBuilder {
     this._currentFrame =
-      typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+      parseTimeToFrames(time, this._fps);
     return new OverlayPointBuilder(
       this._currentFrame,
       this._events,
@@ -134,9 +134,9 @@ export class OverlayTrackBuilder {
     end: string | number,
   ): OverlayPointBuilder {
     const startFrame =
-      typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
+      parseTimeToFrames(start, this._fps);
     const endFrame =
-      typeof end === "number" ? end : parseTimeToFrames(end, this._fps);
+      parseTimeToFrames(end, this._fps);
     const durationFrames = Math.max(0, endFrame - startFrame);
 
     this._currentFrame = startFrame;

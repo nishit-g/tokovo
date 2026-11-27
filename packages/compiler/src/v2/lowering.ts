@@ -64,6 +64,7 @@ export interface PluginLowering {
  * Lowering context with registered plugin lowerers.
  */
 export interface LoweringContext {
+  appSnapshots?: TrackEpisodeIR["appSnapshots"];
   pluginLowerers: Map<string, PluginLowering>;
   fps: number;
   emitNotification(intent: NotificationIntentIR): void;
@@ -84,10 +85,7 @@ export interface LoweredEpisodeCapabilities {
  * Lower a single TrackEvent to RuntimeEvent(s).
  * APP events are delegated to the appropriate plugin.
  */
-export function lowerTrackEvent(
-  event: TrackEvent,
-  ctx: LoweringContext,
-): RuntimeEvent[] {
+export function lowerTrackEvent(event: TrackEvent, ctx: LoweringContext): RuntimeEvent[] {
   if (isAudioEvent(event)) {
     return lowerAudioEvent(event);
   }
@@ -132,10 +130,7 @@ function lowerOverlayEvent(event: OverlayTrackEvent): OverlayRuntimeEvent[] {
  * Lower APP events by delegating to the appropriate plugin.
  * Plugins MUST implement v2Lowering - no fallback.
  */
-function lowerAppEvent(
-  event: TrackEvent,
-  ctx: LoweringContext,
-): RuntimeEvent[] {
+function lowerAppEvent(event: TrackEvent, ctx: LoweringContext): RuntimeEvent[] {
   const appId = (event as { appId?: string }).appId;
   if (!appId) {
     throw new Error(
@@ -232,10 +227,7 @@ function lowerAudioEvent(event: AudioTrackEvent): AudioRuntimeEvent[] {
   }
 }
 
-function lowerVoiceEvent(
-  event: VoiceTrackEvent,
-  ctx: LoweringContext,
-): VoiceRuntimeEvent[] {
+function lowerVoiceEvent(event: VoiceTrackEvent, ctx: LoweringContext): VoiceRuntimeEvent[] {
   const base = {
     at: event.at,
     kind: "VOICE" as const,
@@ -423,9 +415,7 @@ function lowerDeviceEvent(event: TrackEvent): RuntimeEvent[] {
       ];
 
     case "CLOSE_APP":
-      return [
-        { ...base, type: "CLOSE_APP", payload: {} } as DeviceRuntimeEvent,
-      ];
+      return [{ ...base, type: "CLOSE_APP", payload: {} } as DeviceRuntimeEvent];
 
     case "GO_HOME":
       return [
@@ -492,14 +482,10 @@ function lowerDeviceEvent(event: TrackEvent): RuntimeEvent[] {
           type: "SET_DYNAMIC_ISLAND",
           payload: {
             visible: Boolean(p.visible ?? e.visible ?? false),
-            presentation: (p.presentation ??
-              e.presentation ??
-              "idle") as string,
+            presentation: (p.presentation ?? e.presentation ?? "idle") as string,
             activity: (p.activity ?? e.activity ?? null) as string | null,
             appId: (p.appId ?? e.appId) as string | undefined,
-            content: (p.content ?? e.content) as
-              | Record<string, unknown>
-              | undefined,
+            content: (p.content ?? e.content) as Record<string, unknown> | undefined,
           },
         } as DeviceRuntimeEvent,
       ];
@@ -516,15 +502,9 @@ function lowerDeviceEvent(event: TrackEvent): RuntimeEvent[] {
               | "expanded"
               | "hidden"
               | undefined,
-            microphoneEnabled: (p.microphoneEnabled ?? e.microphoneEnabled) as
-              | boolean
-              | undefined,
-            countdownFrames: (p.countdownFrames ?? e.countdownFrames) as
-              | number
-              | undefined,
-            feedbackFrames: (p.feedbackFrames ?? e.feedbackFrames) as
-              | number
-              | undefined,
+            microphoneEnabled: (p.microphoneEnabled ?? e.microphoneEnabled) as boolean | undefined,
+            countdownFrames: (p.countdownFrames ?? e.countdownFrames) as number | undefined,
+            feedbackFrames: (p.feedbackFrames ?? e.feedbackFrames) as number | undefined,
           },
         } as DeviceRuntimeEvent,
       ];
@@ -537,9 +517,7 @@ function lowerDeviceEvent(event: TrackEvent): RuntimeEvent[] {
           payload: {
             callerId: (p.callerId ?? e.callerId) as string,
             callerName: (p.callerName ?? e.callerName) as string | undefined,
-            callerAvatar: (p.callerAvatar ?? e.callerAvatar) as
-              | string
-              | undefined,
+            callerAvatar: (p.callerAvatar ?? e.callerAvatar) as string | undefined,
             isVideo: Boolean(p.isVideo ?? e.isVideo ?? false),
           },
         } as DeviceRuntimeEvent,
@@ -599,10 +577,7 @@ function lowerDeviceEvent(event: TrackEvent): RuntimeEvent[] {
 /**
  * Lower all track events to runtime events.
  */
-export function lowerTrackEvents(
-  events: TrackEvent[],
-  ctx: LoweringContext,
-): RuntimeEvent[] {
+export function lowerTrackEvents(events: TrackEvent[], ctx: LoweringContext): RuntimeEvent[] {
   const runtimeEvents: RuntimeEvent[] = [];
   for (const event of events) {
     runtimeEvents.push(...lowerTrackEvent(event, ctx));
@@ -662,6 +637,7 @@ export function lowerEpisodeWithCapabilities(
     intents: notificationIntents,
     interactions: notificationInteractions,
   });
+  ctx.appSnapshots = ir.appSnapshots;
   return {
     events: lowerTrackEvents(ir.events, ctx),
     notificationIntents,
@@ -672,9 +648,6 @@ export function lowerEpisodeWithCapabilities(
 /**
  * Lower a full TrackEpisodeIR to runtime events.
  */
-export function lowerEpisode(
-  ir: TrackEpisodeIR,
-  plugins: TokovoPlugin[],
-): RuntimeEvent[] {
+export function lowerEpisode(ir: TrackEpisodeIR, plugins: TokovoPlugin[]): RuntimeEvent[] {
   return lowerEpisodeWithCapabilities(ir, plugins).events;
 }

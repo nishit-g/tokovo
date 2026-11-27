@@ -1,5 +1,4 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 
 const INSTALLED_APPS = [
   "app_whatsapp",
@@ -32,8 +31,8 @@ const conversationSnapshot = (name: string, seedText: string) => ({
   ],
 });
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "os-surface-mega-exhaustive",
     title: "Tokovo OS Surface Mega Episode",
     description:
@@ -57,27 +56,13 @@ export default defineEpisode({
       "themes",
       "cinematic-subjects",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 2160,
-    apps: [
-      "app_whatsapp",
-      "app_imessage",
-      "app_instagram",
-      "app_x",
-      "app_linkedin",
-      "app_snapchat",
-      "app_teams",
-    ],
+    fps: 30,
+    duration: "72s",
+    seed: "os-surface-mega-vnext",
   },
-  build: () =>
-    episode("os-surface-mega-exhaustive", {
-      fps: 30,
-      duration: "72s",
-      title: "Tokovo OS Surface Mega Episode",
-      seed: "os-surface-mega-vnext",
-    })
+  (story) =>
+    story
       .device("ios_light_hi", "iphone16", {
         app: "app_whatsapp",
         locked: true,
@@ -102,7 +87,13 @@ export default defineEpisode({
         installedApps: INSTALLED_APPS,
         homeScreen: {
           preset: "android-default",
-          dock: ["app_camera", "app_whatsapp", "app_x", "app_teams", "app_instagram"],
+          dock: [
+            "app_camera",
+            "app_whatsapp",
+            "app_x",
+            "app_teams",
+            "app_instagram",
+          ],
           pages: [["app_linkedin", "app_snapchat", "app_imessage"]],
         },
         os: {
@@ -139,7 +130,13 @@ export default defineEpisode({
         installedApps: INSTALLED_APPS,
         homeScreen: {
           preset: "android-default",
-          dock: ["app_camera", "app_imessage", "app_whatsapp", "app_x", "app_instagram"],
+          dock: [
+            "app_camera",
+            "app_imessage",
+            "app_whatsapp",
+            "app_x",
+            "app_instagram",
+          ],
           pages: [["app_teams", "app_linkedin", "app_snapchat"]],
         },
         os: {
@@ -155,21 +152,33 @@ export default defineEpisode({
       .snapshot(
         "app_whatsapp",
         "ios_light_hi",
-        conversationSnapshot("भाषा QA", "हर मात्रा और संयुक्त अक्षर सही रहना चाहिए।"),
+        conversationSnapshot(
+          "भाषा QA",
+          "हर मात्रा और संयुक्त अक्षर सही रहना चाहिए।",
+        ),
       )
       .snapshot("app_whatsapp", "android_dark_ar", {
-        ...conversationSnapshot("فريق اللغة", "يجب أن يبقى اتجاه المؤشر صحيحًا."),
+        ...conversationSnapshot(
+          "فريق اللغة",
+          "يجب أن يبقى اتجاه المؤشر صحيحًا.",
+        ),
         locale: "ar",
       })
       .snapshot(
         "app_whatsapp",
         "ios_dark_ja",
-        conversationSnapshot("言語 QA", "変換中の文字は確定テキストではありません。"),
+        conversationSnapshot(
+          "言語 QA",
+          "変換中の文字は確定テキストではありません。",
+        ),
       )
       .snapshot(
         "app_whatsapp",
         "android_light_en",
-        conversationSnapshot("Input QA", "Repair the typo without rebuilding the draft."),
+        conversationSnapshot(
+          "Input QA",
+          "Repair the typo without rebuilding the draft.",
+        ),
       )
       .overlay((overlay) => {
         overlay.at("0s").hook("FOUR NATIVE SYSTEM THEMES", {
@@ -196,7 +205,11 @@ export default defineEpisode({
       })
       .deviceTrack("ios_light_hi", (device) => {
         device.at("6s").unlock();
-        device.at("6.7s").goHome({ transition: { durationFrames: 16, style: "platform-default" } });
+        device
+          .at("6.7s")
+          .goHome({
+            transition: { durationFrames: 16, style: "platform-default" },
+          });
         device.at("24.7s").openApp("app_whatsapp", {
           transition: { durationFrames: 16, style: "platform-default" },
         });
@@ -204,7 +217,11 @@ export default defineEpisode({
       })
       .deviceTrack("android_dark_ar", (device) => {
         device.at("6s").unlock();
-        device.at("6.7s").goHome({ transition: { durationFrames: 16, style: "platform-default" } });
+        device
+          .at("6.7s")
+          .goHome({
+            transition: { durationFrames: 16, style: "platform-default" },
+          });
         device.at("33.2s").openApp("app_whatsapp", {
           transition: { durationFrames: 14, style: "platform-default" },
         });
@@ -213,7 +230,9 @@ export default defineEpisode({
         device.at("20s").unlock();
         device
           .at("20.7s")
-          .goHome({ transition: { durationFrames: 16, style: "platform-default" } });
+          .goHome({
+            transition: { durationFrames: 16, style: "platform-default" },
+          });
         device.at("42.7s").openApp("app_whatsapp", {
           transition: { durationFrames: 16, style: "platform-default" },
         });
@@ -222,7 +241,9 @@ export default defineEpisode({
         device.at("20s").unlock();
         device
           .at("20.7s")
-          .goHome({ transition: { durationFrames: 14, style: "platform-default" } });
+          .goHome({
+            transition: { durationFrames: 14, style: "platform-default" },
+          });
         device.at("51.7s").openApp("app_whatsapp", {
           transition: { durationFrames: 14, style: "platform-default" },
         });
@@ -342,7 +363,9 @@ export default defineEpisode({
           },
         });
         notifications.at("66s").openCenter();
-        notifications.at("68s").reply("arabic_quick_reply", "نعم، جاهزة للإرسال.");
+        notifications
+          .at("68s")
+          .reply("arabic_quick_reply", "نعم، جاهزة للإرسال.");
         notifications.at("68.15s").closeCenter();
       })
       .notificationTrack("ios_dark_ja", (notifications) => {
@@ -436,7 +459,13 @@ export default defineEpisode({
         script: [
           {
             type: "compose",
-            updates: ["ashita", "あした", "明日", "明日の朝", "明日の朝、最終版を送ります"],
+            updates: [
+              "ashita",
+              "あした",
+              "明日",
+              "明日の朝",
+              "明日の朝、最終版を送ります",
+            ],
             commit: "明日の朝、最終版を送ります。",
             keys: ["a", "し", "明", "朝", "送"],
             intervalFrames: 18,
@@ -469,6 +498,5 @@ export default defineEpisode({
         ],
         expectedFinalValue: "Ship the fix 🔥🚀",
         keyboard: { appearance: "light", returnKey: "send" },
-      })
-      .build(),
-});
+      }),
+);

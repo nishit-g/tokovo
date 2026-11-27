@@ -7,6 +7,8 @@ import {
   invalidateCacheAfter,
   clearStateCache,
   ensureStateCacheIdentity,
+  computeContentSignature,
+  computeEventSignature,
 } from "../utils/state-cache.js";
 
 const baseState = {
@@ -22,6 +24,19 @@ const baseState = {
 } as WorldState;
 
 describe("state cache", () => {
+  it("identifies full JSON content independently of object key order", () => {
+    const event = { at: 1, kind: "APP" as const, appId: "chat", deviceId: "phone", type: "SEND", payload: { text: "Hello" } };
+    expect(computeEventSignature([event])).not.toBe(
+      computeEventSignature([{ ...event, payload: { text: "Goodbye" } }]),
+    );
+    expect(computeEventSignature([event])).not.toBe(
+      computeEventSignature([{ ...event, deviceId: "other" }]),
+    );
+    expect(computeContentSignature({ a: 1, nested: { b: 2, c: 3 } })).toBe(
+      computeContentSignature({ nested: { c: 3, b: 2 }, a: 1 }),
+    );
+    expect(computeContentSignature([1, 2])).not.toBe(computeContentSignature([2, 1]));
+  });
   it("caches keyframes and retrieves by frame", () => {
     const cache = createStateCache(2);
 

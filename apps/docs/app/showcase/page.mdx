@@ -32,6 +32,7 @@ out/social-launch-multi-device.mp4
 
 | Episode ID                       | Catalog  | What to inspect                                                                                                                                       |
 | -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `the-last-approval`              | story    | Two phones, iMessage + Teams + Snapchat, automatic timing, media, reactions, notification navigation, and a native call                               |
 | `social-launch-multi-device`     | showcase | iPhone + Android, WhatsApp + X + Instagram, split-screen, PIP, typed input, media, notifications                                                      |
 | `v2-creator-series-showcase`     | release  | multi-app story pacing, lockscreen, notifications, keyboard, camera direction                                                                         |
 | `os-surface-mega-exhaustive`     | showcase | four devices, four OS themes, lock/home, multilingual input, notification policy, privacy, grouping, DND, and real quick reply                        |
@@ -124,3 +125,7 @@ Before calling a showcase release-ready:
 - All referenced assets exist under `packages/assets/public`.
 - Camera targets resolve to cinematic subjects instead of app fallback boxes.
 - The final MP4 and manifest are kept out of git unless they are intentional docs assets.
+
+### After Hours mini-series
+
+Render `after-hours-1`, `after-hours-2`, and `after-hours-3` from the story catalog. They share cast, two-phone setup, and prior decisions while checking evidence in Instagram, LinkedIn, and Snapchat. iMessage typing and later scenes adjust automatically when dialogue changes. Source: `packages/episodes/src/stories/after-hours.ts`.

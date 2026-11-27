@@ -1,8 +1,7 @@
-import { defineEpisode } from "../types/episode-definition.js";
-import { episode } from "../code-first-episode.js";
+import { defineEpisode } from "../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "snapchat-story-v2",
     title: "Snapchat Story V2",
     description:
@@ -12,14 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 150,
     tags: ["story", "snapchat", "screenshot", "drama"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 990,
-    apps: ["app_snapchat"],
+    fps: 30,
+    duration: "33s",
   },
-  build: () =>
-    episode("snapchat-story-v2", { fps: 30, duration: "33s", title: "Snapchat Story V2" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_snapchat",
         os: {
@@ -28,20 +25,20 @@ export default defineEpisode({
           network: "5G",
         },
       })
-      .snapchat(
-        "phone",
-        "conv_bestie_story_v2",
-        (sc) => {
-          sc.at("0s").createConversation({ id: "conv_bestie_story_v2", title: "Bestie", participants: [{ id: "bestie", name: "Bestie" }], streak: 311 });
-          sc.at("1.0s").openConversation("conv_bestie_story_v2");
-          sc.at("2.0s").receive("Bestie", "do not screenshot this");
-          sc.at("4.0s").receiveSnap("Bestie", { snapType: "photo", timer: 5 });
-          sc.at("6.0s").openSnap("snap-120-0");
-          sc.at("8.0s").send("i would never", {});
-          sc.at("8.6s").screenshot("snap-120-0");
-          sc.at("10.0s").receive("Bestie", "that was criminally fast");
-          sc.at("12.0s").send("i prefer historically responsible", {});
-        },
-      )
-      .build(),
-});
+      .snapchat("phone", "conv_bestie_story_v2", (sc) => {
+        sc.at("0s").createConversation({
+          id: "conv_bestie_story_v2",
+          title: "Bestie",
+          participants: [{ id: "bestie", name: "Bestie" }],
+          streak: 311,
+        });
+        sc.at("1.0s").openConversation("conv_bestie_story_v2");
+        sc.at("2.0s").receive("Bestie", "do not screenshot this");
+        sc.at("4.0s").receiveSnap("Bestie", { snapType: "photo", timer: 5 });
+        sc.at("6.0s").openSnap("snap-120-0");
+        sc.at("8.0s").send("i would never", {});
+        sc.at("8.6s").screenshot("snap-120-0");
+        sc.at("10.0s").receive("Bestie", "that was criminally fast");
+        sc.at("12.0s").send("i prefer historically responsible", {});
+      }),
+);

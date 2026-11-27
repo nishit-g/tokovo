@@ -27,7 +27,7 @@ const snapchatViews: PluginViews = {
 
 const snapchatAssets = {
   sounds: {
-    "app_snapchat.message_out": "plugins/snapchat/sent.wav",
+    "app_snapchat.message_out": "generated/core/tap.wav",
     "app_snapchat.typing_loop": "core/keyboard/typing_loop.wav",
   },
   icons: {

@@ -1,6 +1,9 @@
-import { cameraSubject, cinematicProgram, cinematicShot as shot } from "@tokovo/dsl";
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import {
+  cameraSubject,
+  cinematicProgram,
+  cinematicShot as shot,
+} from "@tokovo/dsl";
+import { defineEpisode } from "../../authoring.js";
 
 const id = "camera-motion-stress";
 const wa = cameraSubject.scope("phone", "app_whatsapp");
@@ -16,7 +19,16 @@ const camera = cinematicProgram(
     stage: {
       width: 1080,
       height: 1920,
-      devices: [{ deviceId: "phone", x: 220, y: 220, width: 640, height: 1390, zIndex: 10 }],
+      devices: [
+        {
+          deviceId: "phone",
+          x: 220,
+          y: 220,
+          width: 640,
+          height: 1390,
+          zIndex: 10,
+        },
+      ],
     },
   },
   (cinema) =>
@@ -86,16 +98,26 @@ const camera = cinematicProgram(
                 scale: 1.3,
                 region: { x: 0.05, y: 0.15, width: 0.9, height: 0.7 },
                 halfLifeSeconds: 0.18,
-                panLimits: { speedPxPerSecond: 900, accelerationPxPerSecondSquared: 2400 },
+                panLimits: {
+                  speedPxPerSecond: 900,
+                  accelerationPxPerSecondSquared: 2400,
+                },
               }),
             shot("banner", 60, wa.notification)
               .frame("banner")
-              .handoff(30, { continuity: "velocity", framing: "follow-position" }),
+              .handoff(30, {
+                continuity: "velocity",
+                framing: "follow-position",
+              }),
             shot("navigate", 60, wa.body).frame("phone").cut(),
             shot("travel-whip", 60, wa.semantic("last-message"))
               .frame("message")
               .direct({
-                entrance: { type: "whip", direction: "travel", durationFrames: 18 },
+                entrance: {
+                  type: "whip",
+                  direction: "travel",
+                  durationFrames: 18,
+                },
                 source: "freeze",
                 framing: "hold",
               }),
@@ -118,8 +140,8 @@ const camera = cinematicProgram(
     }),
 );
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id,
     title: "Camera Motion Stress",
     description:
@@ -129,10 +151,13 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 114,
     tags: ["camera", "keyboard", "notifications", "regression"],
+    format: "1080x1920",
+    fps: 30,
+    duration: "20s",
+    seed: id,
   },
-  config: { format: "1080x1920", durationInFrames: 600, apps: ["app_whatsapp"] },
-  build: () =>
-    episode(id, { fps: 30, duration: "20s", seed: id })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         notificationUX: "native",
@@ -185,10 +210,18 @@ export default defineEpisode({
             "This longer message wraps while the keyboard is open. The camera should follow the semantic message, not an old screen coordinate.",
             { messageId: "wrapped" },
           );
-        chat.at("6.3s").receive("Render Review", "One more reply moves the conversation again.", {
-          messageId: "burst",
-        });
-        chat.at("8.2s").send("The keyboard changed the layout.", { messageId: "sent" });
+        chat
+          .at("6.3s")
+          .receive(
+            "Render Review",
+            "One more reply moves the conversation again.",
+            {
+              messageId: "burst",
+            },
+          );
+        chat
+          .at("8.2s")
+          .send("The keyboard changed the layout.", { messageId: "sent" });
         chat.openChatList("12s");
         chat.switchTo("qa", "13s");
       })
@@ -197,9 +230,11 @@ export default defineEpisode({
           id: "qa-banner",
           appId: "app_whatsapp",
           foregroundBehavior: "present",
-          content: { title: "Review complete", body: "Now check the interrupted camera moves." },
+          content: {
+            title: "Review complete",
+            body: "Now check the interrupted camera moves.",
+          },
         });
         n.at("12s").dismiss("qa-banner");
-      })
-      .build(),
-});
+      }),
+);

@@ -1,3 +1,4 @@
+import { appendChat, mergeChatUsers, assertChatAccount, type ChatSetup } from "@tokovo/core";
 import {
   expectArray,
   expectObjectRecord,
@@ -41,7 +42,13 @@ export interface LinkedInSnapshot {
     unreadCount?: number;
     pinned?: boolean;
   }>;
-  messages?: Array<{ id: string; threadId: string; senderId: string; text: string; createdAt?: number }>;
+  messages?: Array<{
+    id: string;
+    threadId: string;
+    senderId: string;
+    text: string;
+    createdAt?: number;
+  }>;
   connections?: Array<{ a: string; b: string }>;
 }
 
@@ -79,9 +86,10 @@ function validateLinkedInSnapshot(
   const postIds = new Set<string>();
   const threadIds = new Set<string>();
 
-  const users = snapshot.users === null || snapshot.users === undefined
-    ? undefined
-    : expectArray(snapshot.users, "snapshot.users", errors);
+  const users =
+    snapshot.users === null || snapshot.users === undefined
+      ? undefined
+      : expectArray(snapshot.users, "snapshot.users", errors);
   users?.forEach((value, index) => {
     const user = expectObjectRecord(value, `snapshot.users[${index}]`, errors);
     if (!user) return;
@@ -94,9 +102,10 @@ function validateLinkedInSnapshot(
     }
   });
 
-  const posts = snapshot.posts === null || snapshot.posts === undefined
-    ? undefined
-    : expectArray(snapshot.posts, "snapshot.posts", errors);
+  const posts =
+    snapshot.posts === null || snapshot.posts === undefined
+      ? undefined
+      : expectArray(snapshot.posts, "snapshot.posts", errors);
   posts?.forEach((value, index) => {
     const post = expectObjectRecord(value, `snapshot.posts[${index}]`, errors);
     if (!post) return;
@@ -112,9 +121,10 @@ function validateLinkedInSnapshot(
     }
   });
 
-  const comments = snapshot.comments === null || snapshot.comments === undefined
-    ? undefined
-    : expectArray(snapshot.comments, "snapshot.comments", errors);
+  const comments =
+    snapshot.comments === null || snapshot.comments === undefined
+      ? undefined
+      : expectArray(snapshot.comments, "snapshot.comments", errors);
   comments?.forEach((value, index) => {
     const comment = expectObjectRecord(value, `snapshot.comments[${index}]`, errors);
     if (!comment) return;
@@ -130,9 +140,10 @@ function validateLinkedInSnapshot(
     }
   });
 
-  const threads = snapshot.threads === null || snapshot.threads === undefined
-    ? undefined
-    : expectArray(snapshot.threads, "snapshot.threads", errors);
+  const threads =
+    snapshot.threads === null || snapshot.threads === undefined
+      ? undefined
+      : expectArray(snapshot.threads, "snapshot.threads", errors);
   threads?.forEach((value, index) => {
     const thread = expectObjectRecord(value, `snapshot.threads[${index}]`, errors);
     if (!thread) return;
@@ -149,7 +160,9 @@ function validateLinkedInSnapshot(
         errors,
       );
       if (resolved && userIds.size > 0 && !userIds.has(resolved)) {
-        errors.push(`snapshot.threads[${index}].participantIds[${participantIndex}] references unknown user "${resolved}"`);
+        errors.push(
+          `snapshot.threads[${index}].participantIds[${participantIndex}] references unknown user "${resolved}"`,
+        );
       }
     });
     if (id) {
@@ -158,9 +171,10 @@ function validateLinkedInSnapshot(
     }
   });
 
-  const messages = snapshot.messages === null || snapshot.messages === undefined
-    ? undefined
-    : expectArray(snapshot.messages, "snapshot.messages", errors);
+  const messages =
+    snapshot.messages === null || snapshot.messages === undefined
+      ? undefined
+      : expectArray(snapshot.messages, "snapshot.messages", errors);
   messages?.forEach((value, index) => {
     const message = expectObjectRecord(value, `snapshot.messages[${index}]`, errors);
     if (!message) return;
@@ -248,7 +262,9 @@ export const linkedInBootstrap: PluginBootstrapContract<"app_linkedin"> = {
       errors.push(`initialView.activeUserId references unknown user "${initialView.activeUserId}"`);
     }
     if (initialView?.activeThreadId && !threadIds.has(initialView.activeThreadId)) {
-      errors.push(`initialView.activeThreadId references unknown thread "${initialView.activeThreadId}"`);
+      errors.push(
+        `initialView.activeThreadId references unknown thread "${initialView.activeThreadId}"`,
+      );
     }
 
     return { errors };
@@ -369,12 +385,45 @@ export const linkedInBootstrap: PluginBootstrapContract<"app_linkedin"> = {
       state.activeThreadId = initialView.activeThreadId ?? null;
       state.composeDraft = initialView.composeDraft ?? "";
       state.themeMode = initialView.themeMode ?? state.themeMode;
+      state.statusBarTheme = state.themeMode === "dark" ? "dark" : "light";
       state.lastNavFrame = 0;
       state.navigationStack = [];
-      state.viewMode = initialView.screen === "thread" ? "CHAT" : initialView.screen === "compose" ? "FULLSCREEN" : "FEED";
-      state.conversationId = initialView.screen === "thread" ? initialView.activeThreadId : undefined;
+      state.viewMode =
+        initialView.screen === "thread"
+          ? "CHAT"
+          : initialView.screen === "compose"
+            ? "FULLSCREEN"
+            : "FEED";
+      state.conversationId =
+        initialView.screen === "thread" ? initialView.activeThreadId : undefined;
     }
 
     return state;
   },
 };
+
+export function createLinkedInChat(
+  snapshot: LinkedInSnapshot | undefined,
+  input: ChatSetup,
+): { snapshot: LinkedInSnapshot; view: LinkedInInitialView } {
+  assertChatAccount(snapshot?.currentUserId, input.self.id);
+  const users = mergeChatUsers(
+    snapshot?.users,
+    [input.self, ...input.others].map((user) => ({
+      id: user.id,
+      handle: user.handle ?? user.id,
+      name: user.name,
+      avatarUrl: user.avatar,
+    })),
+  );
+  const threads = appendChat(snapshot?.threads, {
+    id: input.id,
+    title: input.title,
+    participantIds: [input.self, ...input.others].map((user) => user.id),
+    unreadCount: 0,
+  });
+  return {
+    snapshot: { ...snapshot, currentUserId: input.self.id, users, threads },
+    view: { screen: "thread", activeThreadId: input.id },
+  };
+}

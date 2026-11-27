@@ -6,12 +6,9 @@
  * @see docs/ENGINEERING_HANDBOOK.md
  */
 
-import { createScopedLogger } from "@tokovo/core";
 import { z } from "zod";
-import { type EpisodeRegistry } from "../registry/episode-registry.js";
 import type { TrackEpisodeIR } from "@tokovo/ir";
 
-const log = createScopedLogger("validation");
 
 // =============================================================================
 // FORMAT TYPES
@@ -263,53 +260,4 @@ export function resolveEpisodeCategory(
   return "showcase";
 }
 
-// =============================================================================
-// DEFINE EPISODE HELPER
-// =============================================================================
-
-/**
- * Define and auto-register an episode.
- *
- * This is the canonical way to create episodes. It:
- * 1. Validates the definition with Zod
- * 2. Auto-registers with the global registry
- * 3. Returns the definition for exports
- *
- * @example
- * export default defineEpisode({
- *     meta: {
- *         id: "whatsapp-demo",
- *         title: "WhatsApp Demo",
- *         category: "production",
- *     },
- *     config: {
- *         format: "1080x1920",
- *         durationInFrames: 900,
- *         apps: ["app_whatsapp"],
- *     },
- *     build: () => episode("whatsapp-demo", { ... }).build(),
- * });
- */
-export function defineEpisode(
-  definition: EpisodeDefinition,
-  options?: { registry?: EpisodeRegistry },
-): EpisodeDefinition {
-  // Validate at define-time
-  const result = EpisodeDefinitionSchema.safeParse(definition);
-  if (!result.success) {
-    log.error(`Episode definition validation failed for "${definition.meta?.id}"`, undefined, {
-      event: "episode.definition.invalid",
-      episodeId: definition.meta?.id,
-      issues: result.error.issues,
-    });
-    throw new Error(`Invalid episode definition: ${result.error.message}`);
-  }
-
-  // Release rule: definitions are pure by default.
-  // Registration must be explicit via `options.registry` (e.g., app/runtime boot).
-  if (options?.registry) {
-    options.registry.register(definition);
-  }
-
-  return definition;
-}
+export { defineEpisode } from "../authoring.js";

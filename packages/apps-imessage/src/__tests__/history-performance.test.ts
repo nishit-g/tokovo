@@ -1,11 +1,12 @@
+import { wrapBodyText } from "@tokovo/core";
 import { expect, it } from "vitest";
 import { getReplyPreview, getReplyTarget } from "../config/layout-config.js";
-import { dateLabel, messageGeometry, wrapMessageText } from "../layout/message.js";
+import { dateLabel, messageGeometry } from "../layout/message.js";
 import type { IMessageMessage } from "../types/index.js";
 
 it("preserves graphemes and indexes 10,000 replies without copying history", () => {
   for (const cluster of ["👨‍👩‍👧‍👦", "👍🏽", "🇮🇳", "é"]) {
-    expect(wrapMessageText(cluster, 10)).toEqual([cluster]);
+    expect(wrapBodyText(cluster, 10)).toEqual([cluster]);
   }
   const messages: IMessageMessage[] = Array.from({ length: 10_000 }, (_, index) => ({
     id: String(index), conversationId: "chat", senderId: "me", fromMe: true,

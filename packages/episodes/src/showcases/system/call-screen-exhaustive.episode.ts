@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "call-screen-exhaustive",
     title: "Call Screen Exhaustive",
     description:
@@ -12,18 +11,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 112,
     tags: ["system", "call", "ios", "phone", "fullscreen"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 720,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "24s",
   },
-  build: () =>
-    episode("call-screen-exhaustive", {
-      fps: 30,
-      duration: "24s",
-      title: "Call Screen Exhaustive",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         installedApps: ["app_whatsapp", "app_phone"],
@@ -62,6 +55,5 @@ export default defineEpisode({
         });
         d.at("8.2s").answerCall();
         d.at("18.8s").endCall();
-      })
-      .build(),
-});
+      }),
+);

@@ -1,5 +1,4 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 import { pingSentItCamera } from "./ping-sent-it.camera.js";
 
 const FPS = 30;
@@ -82,8 +81,8 @@ const pingSentItVoice = {
   },
 } as const;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "ping-sent-it",
     title: "Ping Sent It",
     description:
@@ -103,19 +102,13 @@ export default defineEpisode({
       "blurb-voice",
       "micro-hooks",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 630,
-    apps: ["app_whatsapp"],
+    fps: FPS,
+    duration: "21s",
+    seed: "ping-sent-it-v1",
   },
-  build: () =>
-    episode("ping-sent-it", {
-      fps: FPS,
-      duration: "21s",
-      title: "Ping Sent It",
-      seed: "ping-sent-it-v1",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         appearance: "light",
@@ -233,92 +226,120 @@ export default defineEpisode({
           intensity: 0.78,
         });
 
-        overlay.span("0s", "1.3s").performer("/performers/teal-manager/calm.png", {
-          lane: "teal",
-          xPct: 0.14,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
-        overlay.span("1.3s", "6.3s").performer("/performers/teal-manager/suspicious.png", {
-          lane: "teal",
-          xPct: 0.14,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
-        overlay.span("6.3s", "21s").performer("/performers/teal-manager/judgmental.png", {
-          lane: "teal",
-          xPct: 0.14,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
+        overlay
+          .span("0s", "1.3s")
+          .performer("/performers/teal-manager/calm.png", {
+            lane: "teal",
+            xPct: 0.14,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
+        overlay
+          .span("1.3s", "6.3s")
+          .performer("/performers/teal-manager/suspicious.png", {
+            lane: "teal",
+            xPct: 0.14,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
+        overlay
+          .span("6.3s", "21s")
+          .performer("/performers/teal-manager/judgmental.png", {
+            lane: "teal",
+            xPct: 0.14,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
 
-        overlay.span("0s", "1.3s").performer("/performers/ping-courier/review.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+        overlay
+          .span("0s", "1.3s")
+          .performer("/performers/ping-courier/review.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("1.3s", "4.3s").performer("/performers/ping-courier/waiting.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("1.3s", "4.3s")
+          .performer("/performers/ping-courier/waiting.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("4.3s", "10.5s").performer("/performers/ping-courier/failed.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("4.3s", "10.5s")
+          .performer("/performers/ping-courier/failed.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("10.5s", "11.65s").performer("/performers/ping-courier/jumping.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("10.5s", "11.65s")
+          .performer("/performers/ping-courier/jumping.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("11.65s", "15.5s").performer("/performers/ping-courier/running.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("11.65s", "15.5s")
+          .performer("/performers/ping-courier/running.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("15.5s", "16.65s").performer("/performers/ping-courier/jumping.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("15.5s", "16.65s")
+          .performer("/performers/ping-courier/jumping.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("16.65s", "18.4s").performer("/performers/ping-courier/waiting.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("16.65s", "18.4s")
+          .performer("/performers/ping-courier/waiting.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
-        overlay.span("18.4s", "21s").performer("/performers/ping-courier/failed.gif", {
-          lane: "ping",
-          xPct: 0.5,
-          yPct: 0.77,
+          });
+        overlay
+          .span("18.4s", "21s")
+          .performer("/performers/ping-courier/failed.gif", {
+            lane: "ping",
+            xPct: 0.5,
+            yPct: 0.77,
             intensity: 0.72,
-        });
+          });
 
-        overlay.span("0s", "10.5s").performer("/performers/violet-founder/composed.png", {
-          lane: "violet",
-          xPct: 0.86,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
-        overlay.span("10.5s", "12.7s").performer("/performers/violet-founder/verdict.png", {
-          lane: "violet",
-          xPct: 0.86,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
-        overlay.span("12.7s", "21s").performer("/performers/violet-founder/interrupt.png", {
-          lane: "violet",
-          xPct: 0.86,
-          yPct: 0.72,
-          intensity: 0.25,
-        });
+        overlay
+          .span("0s", "10.5s")
+          .performer("/performers/violet-founder/composed.png", {
+            lane: "violet",
+            xPct: 0.86,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
+        overlay
+          .span("10.5s", "12.7s")
+          .performer("/performers/violet-founder/verdict.png", {
+            lane: "violet",
+            xPct: 0.86,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
+        overlay
+          .span("12.7s", "21s")
+          .performer("/performers/violet-founder/interrupt.png", {
+            lane: "violet",
+            xPct: 0.86,
+            yPct: 0.72,
+            intensity: 0.25,
+          });
       })
       .audio((audio) => {
         audio.span("0s", "21s").bgm("/music/ambient-track.mp3", {
@@ -326,6 +347,5 @@ export default defineEpisode({
           fadeIn: "0.8s",
           fadeOut: "1.2s",
         });
-      })
-      .build(),
-});
+      }),
+);

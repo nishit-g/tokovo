@@ -61,7 +61,8 @@ const InboxRow: React.FC<{
   referenceFrame: number;
 }> = ({ world, deviceId, thread, currentUserId, currentUserConnectionIds, referenceFrame }) => {
   const theme = useLinkedInTheme();
-  const otherUserId = thread.participantIds.find((id) => id !== currentUserId) ?? thread.participantIds[0] ?? null;
+  const otherUserId =
+    thread.participantIds.find((id) => id !== currentUserId) ?? thread.participantIds[0] ?? null;
   const user = getUserById(world, deviceId, otherUserId);
   const message = getLastMessageForThread(world, deviceId, thread.id);
   const isInMail = Boolean(otherUserId && !currentUserConnectionIds.includes(otherUserId));
@@ -77,7 +78,12 @@ const InboxRow: React.FC<{
         background: thread.unreadCount > 0 ? theme.colors.surface : "transparent",
       }}
     >
-      <LIAvatar size="lg" src={user?.avatarUrl} name={user?.name} showOnline={thread.unreadCount === 0 && !isInMail} />
+      <LIAvatar
+        size="lg"
+        src={user?.avatarUrl}
+        name={user?.name}
+        showOnline={thread.unreadCount === 0 && !isInMail}
+      />
       <div style={{ flex: 1, minWidth: 0 }}>
         <div
           style={{
@@ -110,7 +116,9 @@ const InboxRow: React.FC<{
                 {thread.title ?? user?.name ?? "LinkedIn Member"}
               </span>
               {thread.pinned ? (
-                <span style={{ fontSize: theme.typography.micro.fontSize, color: theme.colors.accent }}>
+                <span
+                  style={{ fontSize: theme.typography.micro.fontSize, color: theme.colors.accent }}
+                >
                   PINNED
                 </span>
               ) : null}
@@ -149,7 +157,11 @@ const InboxRow: React.FC<{
               flexShrink: 0,
             }}
           >
-            {formatRelativeFrameTime(thread.lastMessageAt ?? message?.createdAt ?? 0, referenceFrame)}
+            {formatRelativeFrameTime(
+              thread.lastMessageAt ?? message?.createdAt ?? 0,
+              referenceFrame,
+              world.config?.fps ?? 30,
+            )}
           </span>
         </div>
         <div
@@ -171,7 +183,7 @@ const InboxRow: React.FC<{
               textOverflow: "ellipsis",
             }}
           >
-            {hasDraft ? `Draft: ${thread.draftText}` : message?.text ?? "Start a conversation"}
+            {hasDraft ? `Draft: ${thread.draftText}` : (message?.text ?? "Start a conversation")}
           </div>
           {thread.unreadCount > 0 ? (
             <div
@@ -217,7 +229,15 @@ export const Messages: React.FC<{ world: WorldState; deviceId: string }> = ({
   const draftCount = threads.filter((thread) => thread.draftText.trim().length > 0).length;
 
   return (
-    <div style={{ flex: 1, overflow: "hidden", display: "flex", flexDirection: "column", position: "relative" }}>
+    <div
+      style={{
+        flex: 1,
+        overflow: "hidden",
+        display: "flex",
+        flexDirection: "column",
+        position: "relative",
+      }}
+    >
       <Header avatarSrc={currentUser?.avatarUrl} title="Messaging" showSearch={false} />
 
       <div
@@ -267,7 +287,10 @@ export const Messages: React.FC<{ world: WorldState; deviceId: string }> = ({
           overflowX: "auto",
         }}
       >
-        <FilterChip label={`Focused${focusedThreads.length > 0 ? ` (${focusedThreads.length})` : ""}`} active />
+        <FilterChip
+          label={`Focused${focusedThreads.length > 0 ? ` (${focusedThreads.length})` : ""}`}
+          active
+        />
         <FilterChip label={`Other${otherThreads.length > 0 ? ` (${otherThreads.length})` : ""}`} />
         <FilterChip label={`Unread${unreadCount > 0 ? ` (${unreadCount})` : ""}`} />
         <FilterChip label={`InMail${inMailCount > 0 ? ` (${inMailCount})` : ""}`} />
@@ -345,7 +368,8 @@ export const Messages: React.FC<{ world: WorldState; deviceId: string }> = ({
                 marginTop: 2,
               }}
             >
-              Senior product teams are hiring designers who understand motion, systems, and narrative UX.
+              Senior product teams are hiring designers who understand motion, systems, and
+              narrative UX.
             </div>
           </div>
         </div>
@@ -456,7 +480,8 @@ export const Messages: React.FC<{ world: WorldState; deviceId: string }> = ({
               color: theme.colors.textPrimary,
             }}
           >
-            Want more replies? Premium Messaging unlocks better filtering, InMail, and candidate outreach tools.
+            Want more replies? Premium Messaging unlocks better filtering, InMail, and candidate
+            outreach tools.
           </div>
         </div>
       </div>

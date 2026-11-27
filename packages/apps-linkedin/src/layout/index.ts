@@ -1,4 +1,11 @@
 import {
+  getActiveThread,
+  getCurrentUserId,
+  getThreadMessages,
+  getUserById,
+} from "../runtime/selectors.js";
+import { inMailLines, linkedInMessageGeometry } from "./message.js";
+import {
   requireAppStateForDevice,
   type ChatLayoutState,
   type FeedLayoutState,
@@ -270,7 +277,6 @@ function computeChatLayout(ctx: LayoutContext): ChatLayoutState {
   const composerY = Math.max(0, h - composerH);
   const threadY = headerH;
   const threadH = Math.max(0, composerY - threadY);
-  const bubbleW = Math.max(0, w * 0.66);
 
   const regions: Record<string, SemanticRegion> = {
     device: { id: "device", rect: rect(0, 0, w, h), tags: ["device"] },
@@ -286,11 +292,6 @@ function computeChatLayout(ctx: LayoutContext): ChatLayoutState {
       rect: rect(0, threadY, w, threadH),
       tags: ["dm", "thread", "scroll"],
     },
-    li_dm_focus_message: {
-      id: "li_dm_focus_message",
-      rect: rect(w - bubbleW - liSpacing.screenPadding, composerY - 140, bubbleW, 44),
-      tags: ["dm", "message", "focus"],
-    },
     li_dm_composer: {
       id: "li_dm_composer",
       rect: rect(0, composerY, w, composerH),
@@ -299,13 +300,52 @@ function computeChatLayout(ctx: LayoutContext): ChatLayoutState {
     },
   };
 
+  const thread = getActiveThread(ctx.world, ctx.activeDeviceId);
+  const currentUserId = getCurrentUserId(ctx.world, ctx.activeDeviceId);
+  const currentUser = getUserById(ctx.world, ctx.activeDeviceId, currentUserId);
+  const otherId =
+    thread?.participantIds.find((id) => id !== currentUserId) ?? thread?.participantIds[0];
+  const isInMail = Boolean(currentUser && otherId && !currentUser.connectionIds.includes(otherId));
+  const messages = getThreadMessages(ctx.world, ctx.activeDeviceId, thread?.id ?? null);
+  const messageLayouts: ChatLayoutState["messageLayouts"] = {};
+  let y = 14 + (isInMail ? inMailLines(w).length * 16 + 24 : 0);
+  for (const message of messages) {
+    const self = message.senderId === currentUserId;
+    const geometry = linkedInMessageGeometry(message.text, w, self);
+    const x = self ? w - 14 - geometry.width : 58;
+    messageLayouts[message.id] = {
+      id: message.id,
+      y,
+      height: geometry.height,
+      opacity: 1,
+      translateX: 0,
+      translateY: 0,
+      rect: rect(x, y, geometry.width, geometry.height),
+    };
+    y += Math.max(geometry.height, self ? 0 : 36) + 24;
+  }
+  const contentHeight = y + 14;
+  const scrollY = Math.max(0, contentHeight - threadH);
+  for (const item of Object.values(messageLayouts)) {
+    item.y += threadY - scrollY;
+    if (!item.rect) throw new Error(`MESSAGE_BOUNDS_MISSING: ${item.id}`);
+    item.rect = { ...item.rect, y: item.y };
+    regions[item.id] = {
+      id: item.id,
+      rect: item.rect,
+      tags: ["dm", "message"],
+      metadata: { messageId: item.id, textSizePx: 14 },
+    };
+  }
+  const lastId = messages.at(-1)?.id;
+  if (lastId) regions.li_dm_focus_message = { ...regions[lastId], id: "li_dm_focus_message" };
+
   return {
     kind: "CHAT",
-    cacheHint: "static",
-    scrollY: 0,
-    contentHeight: h,
+    scrollY,
+    contentHeight,
     isAtBottom: true,
-    messageLayouts: {},
+    messageLayouts,
     meta: {},
     semantic: buildSemantic(regions),
   };

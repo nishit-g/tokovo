@@ -1,10 +1,7 @@
+import { inMailLines, linkedInMessageGeometry } from "../layout/message.js";
 import React from "react";
-import type { WorldState } from "@tokovo/core";
-import {
-  KeyboardAwareView,
-  ScrollableContent,
-  useInputField,
-} from "@tokovo/react";
+import type { WorldState, ChatLayoutState } from "@tokovo/core";
+import { KeyboardAwareView, useLayout, useInputField } from "@tokovo/react";
 import { LIAvatar, LIIcon } from "./components.js";
 import { useLinkedInTheme } from "./ThemeContext.js";
 import {
@@ -21,27 +18,33 @@ export const MessageThread: React.FC<{ world: WorldState; deviceId: string; t: n
   deviceId,
   t: _t,
 }) => {
+  const layout = useLayout<ChatLayoutState>();
+  if (!layout) throw new Error("CHAT_LAYOUT_MISSING: linkedin");
+  const threadRect = layout.semantic?.regions.li_dm_thread?.rect;
+  const viewportWidth = layout.semantic?.regions.app?.rect.width;
+  if (!threadRect || viewportWidth === undefined) throw new Error("CHAT_REGIONS_MISSING: linkedin");
   const theme = useLinkedInTheme();
   const thread = getActiveThread(world, deviceId);
   const messages = getThreadMessages(world, deviceId, thread?.id ?? null);
   const currentUserId = getCurrentUserId(world, deviceId);
-  const otherUserId = thread?.participantIds.find((id) => id !== currentUserId) ?? thread?.participantIds[0] ?? null;
+  const otherUserId =
+    thread?.participantIds.find((id) => id !== currentUserId) ?? thread?.participantIds[0] ?? null;
   const otherUser = getUserById(world, deviceId, otherUserId);
   const currentUser = getUserById(world, deviceId, currentUserId);
   const referenceFrame = getReferenceFrame(world, deviceId);
   const composerInput = useInputField("composer");
   const liveDraft = composerInput?.value ?? thread?.draftText ?? "";
   const isInMail = Boolean(
-    currentUser &&
-    otherUserId &&
-    !currentUser.connectionIds.includes(otherUserId),
+    currentUser && otherUserId && !currentUser.connectionIds.includes(otherUserId),
   );
 
   return (
     <KeyboardAwareView style={{ flex: 1, minHeight: 0 }}>
       <div
         style={{
-          minHeight: theme.spacing.messageHeaderHeight,
+          height: theme.spacing.messageHeaderHeight,
+          boxSizing: "border-box",
+          flexShrink: 0,
           background: theme.colors.surface,
           borderBottom: `1px solid ${theme.colors.border}`,
           display: "flex",
@@ -91,20 +94,24 @@ export const MessageThread: React.FC<{ world: WorldState; deviceId: string; t: n
         <LIIcon name="more" size={22} color={theme.colors.textSecondary} />
       </div>
 
-      <ScrollableContent
+      <div
         style={{
           flex: 1,
-          padding: theme.spacing.screenPadding,
-          display: "flex",
-          flexDirection: "column",
-          gap: theme.spacing.sm,
+          minHeight: 0,
+          position: "relative",
+          overflow: "hidden",
           background: theme.colors.background,
         }}
       >
         {isInMail ? (
           <div
             style={{
-              alignSelf: "center",
+              position: "absolute",
+              top: 14 - layout.scrollY,
+              left: 14,
+              right: 14,
+              lineHeight: "16px",
+              whiteSpace: "pre-wrap",
               padding: `${theme.spacing.xs + 2}px ${theme.spacing.md}px`,
               borderRadius: theme.radius.pill,
               background: theme.colors.warningLight,
@@ -114,58 +121,85 @@ export const MessageThread: React.FC<{ world: WorldState; deviceId: string; t: n
               marginBottom: theme.spacing.xs,
             }}
           >
-            Sponsored or out-of-network messages appear here until you reply.
+            {inMailLines(viewportWidth).join("\n")}
           </div>
         ) : null}
-        {messages.length > 0 ? messages.map((message, index) => {
-          const isMe = message.senderId === currentUserId;
-          const sender = getUserById(world, deviceId, message.senderId);
-          const showAvatar = !isMe && (index === messages.length - 1 || messages[index + 1]?.senderId !== message.senderId);
+        {messages.length > 0 ? (
+          messages.map((message, index) => {
+            const isMe = message.senderId === currentUserId;
+            const item = layout.messageLayouts[message.id];
+            if (!item?.rect) throw new Error(`LINKEDIN_MESSAGE_LAYOUT_MISSING: ${message.id}`);
+            const geometry = linkedInMessageGeometry(message.text, viewportWidth, isMe);
+            const sender = getUserById(world, deviceId, message.senderId);
+            const showAvatar =
+              !isMe &&
+              (index === messages.length - 1 || messages[index + 1]?.senderId !== message.senderId);
 
-          return (
-            <div key={message.id} style={{ display: "flex", flexDirection: "column", alignItems: isMe ? "flex-end" : "flex-start" }}>
+            return (
               <div
+                key={message.id}
                 style={{
+                  position: "absolute",
+                  top: item.y - threadRect.y,
+                  left: 14,
+                  right: 14,
                   display: "flex",
-                  alignItems: "flex-end",
-                  gap: theme.spacing.sm,
-                  maxWidth: "82%",
+                  flexDirection: "column",
+                  alignItems: isMe ? "flex-end" : "flex-start",
                 }}
               >
-                {!isMe ? (
-                  <div style={{ width: theme.spacing.avatarSm }}>
-                    {showAvatar ? <LIAvatar size="sm" src={sender?.avatarUrl} name={sender?.name} /> : null}
-                  </div>
-                ) : null}
                 <div
                   style={{
-                    padding: `${theme.spacing.sm}px ${theme.spacing.md}px`,
-                    borderRadius: isMe
-                      ? `${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.sm}px ${theme.radius.lg}px`
-                      : `${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.sm}px`,
-                    background: isMe ? theme.colors.accent : theme.colors.surface,
-                    color: isMe ? theme.colors.textInverse : theme.colors.textPrimary,
-                    boxShadow: !isMe ? theme.shadows.card : undefined,
-                    fontSize: theme.typography.body.fontSize,
-                    lineHeight: theme.typography.body.lineHeight,
+                    display: "flex",
+                    alignItems: "flex-end",
+                    gap: theme.spacing.sm,
                   }}
                 >
-                  {message.text}
+                  {!isMe ? (
+                    <div style={{ width: theme.spacing.avatarSm }}>
+                      {showAvatar ? (
+                        <LIAvatar size="sm" src={sender?.avatarUrl} name={sender?.name} />
+                      ) : null}
+                    </div>
+                  ) : null}
+                  <div
+                    style={{
+                      width: geometry.width,
+                      boxSizing: "border-box",
+                      whiteSpace: "pre-wrap",
+                      padding: `${theme.spacing.sm}px ${theme.spacing.md}px`,
+                      borderRadius: isMe
+                        ? `${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.sm}px ${theme.radius.lg}px`
+                        : `${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.lg}px ${theme.radius.sm}px`,
+                      background: isMe ? theme.colors.accent : theme.colors.surface,
+                      color: isMe ? theme.colors.textInverse : theme.colors.textPrimary,
+                      boxShadow: !isMe ? theme.shadows.card : undefined,
+                      fontSize: theme.typography.body.fontSize,
+                      lineHeight: theme.typography.body.lineHeight,
+                    }}
+                  >
+                    {geometry.textLines.join("\n")}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    marginTop: 4,
+                    lineHeight: "12px",
+                    marginLeft: !isMe ? theme.spacing.avatarSm + theme.spacing.sm : 0,
+                    fontSize: theme.typography.micro.fontSize,
+                    color: theme.colors.textTertiary,
+                  }}
+                >
+                  {formatRelativeFrameTime(
+                    message.createdAt,
+                    referenceFrame,
+                    world.config?.fps ?? 30,
+                  )}
                 </div>
               </div>
-              <div
-                style={{
-                  marginTop: 4,
-                  marginLeft: !isMe ? theme.spacing.avatarSm + theme.spacing.sm : 0,
-                  fontSize: theme.typography.micro.fontSize,
-                  color: theme.colors.textTertiary,
-                }}
-              >
-                {formatRelativeFrameTime(message.createdAt, referenceFrame)}
-              </div>
-            </div>
-          );
-        }) : (
+            );
+          })
+        ) : (
           <div
             style={{
               flex: 1,
@@ -198,10 +232,13 @@ export const MessageThread: React.FC<{ world: WorldState; deviceId: string; t: n
             </div>
           </div>
         )}
-      </ScrollableContent>
+      </div>
 
       <div
         style={{
+          height: theme.spacing.dmComposerHeight,
+          boxSizing: "border-box",
+          flexShrink: 0,
           padding: theme.spacing.md,
           background: theme.colors.surface,
           borderTop: `1px solid ${theme.colors.border}`,
@@ -235,13 +272,13 @@ export const MessageThread: React.FC<{ world: WorldState; deviceId: string; t: n
               minHeight: theme.spacing.inputHeight,
               borderRadius: theme.radius.pill,
               background: theme.colors.surfaceHover,
-            display: "flex",
-            alignItems: "center",
-            padding: `0 ${theme.spacing.md}px`,
-            fontSize: theme.typography.body.fontSize,
-            color: liveDraft ? theme.colors.textPrimary : theme.colors.textTertiary,
-          }}
-        >
+              display: "flex",
+              alignItems: "center",
+              padding: `0 ${theme.spacing.md}px`,
+              fontSize: theme.typography.body.fontSize,
+              color: liveDraft ? theme.colors.textPrimary : theme.colors.textTertiary,
+            }}
+          >
             {liveDraft || "Write a message..."}
             {composerInput?.isKeyboardVisible ? (
               <span

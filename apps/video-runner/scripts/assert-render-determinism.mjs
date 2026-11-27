@@ -1,3 +1,4 @@
+import { assertHealthyRender } from "@tokovo/core";
 /* eslint-disable no-console */
 import fs from "node:fs/promises";
 import os from "node:os";
@@ -5,8 +6,33 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { bundle } from "@remotion/bundler";
-import { openBrowser, renderStill, selectComposition } from "@remotion/renderer";
+import {
+  openBrowser,
+  renderStill as renderStillUnchecked,
+  selectComposition as selectCompositionUnchecked,
+} from "@remotion/renderer";
 import sharp from "sharp";
+
+const renderStill = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    renderStillUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
+const selectComposition = (options) =>
+  assertHealthyRender((onBrowserLog) =>
+    selectCompositionUnchecked({
+      ...options,
+      onBrowserLog: (log) => {
+        onBrowserLog(log);
+        options.onBrowserLog?.(log);
+      },
+    }),
+  );
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appRoot = path.resolve(scriptDir, "..");
@@ -282,6 +308,7 @@ async function main() {
     const serveUrl = await bundle({
       entryPoint,
       rootDir: appRoot,
+      publicDir: path.join(repoRoot, "packages/assets/public"),
       enableCaching: true,
     });
     firstBrowser = await openBrowser("chrome", {

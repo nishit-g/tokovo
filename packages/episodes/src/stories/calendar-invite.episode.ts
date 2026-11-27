@@ -1,5 +1,4 @@
-import { episode } from "../code-first-episode.js";
-import { defineEpisode } from "../types/episode-definition.js";
+import { defineEpisode } from "../authoring.js";
 import { calendarInviteCamera } from "./calendar-invite.camera.js";
 
 const FPS = 30;
@@ -64,8 +63,8 @@ const calendarVoice = {
   },
 } as const;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "calendar-invite",
     title: "The Calendar Invite",
     description:
@@ -85,19 +84,13 @@ export default defineEpisode({
       "blurb-voice",
       "cinematography",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 720,
-    apps: ["app_imessage"],
+    fps: FPS,
+    duration: "24s",
+    seed: "calendar-invite-v1",
   },
-  build: () =>
-    episode("calendar-invite", {
-      fps: FPS,
-      duration: "24s",
-      title: "The Calendar Invite",
-      seed: "calendar-invite-v1",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_imessage",
         appearance: "light",
@@ -129,11 +122,9 @@ export default defineEpisode({
         });
         imessage.at("0.08s").openConversation("calendar_room");
 
-        imessage
-          .at("3s")
-          .receive("Violet", "Why did Teal get that?", {
-            messageId: "calendar_violet_why",
-          });
+        imessage.at("3s").receive("Violet", "Why did Teal get that?", {
+          messageId: "calendar_violet_why",
+        });
         imessage.at("5.2s").send("I didn’t add her.", {
           messageId: "calendar_coral_denial",
         });
@@ -198,71 +189,64 @@ export default defineEpisode({
         voice.at("20.8s").play("teal-friday", { volume: 0.86 });
       })
       .overlay((overlay) => {
-        overlay.span("0s", "5.2s").performer(
-          "/performers/calendar-invite-cast/coral/neutral.png",
-          {
+        overlay
+          .span("0s", "5.2s")
+          .performer("/performers/calendar-invite-cast/coral/neutral.png", {
             lane: "coral",
             xPct: 0.86,
             yPct: 0.66,
             intensity: 0.18,
-          },
-        );
-        overlay.span("5.2s", "16s").performer(
-          "/performers/calendar-invite-cast/coral/panic.png",
-          {
+          });
+        overlay
+          .span("5.2s", "16s")
+          .performer("/performers/calendar-invite-cast/coral/panic.png", {
             lane: "coral",
             xPct: 0.86,
             yPct: 0.66,
             intensity: 0.18,
-          },
-        );
-        overlay.span("16s", "24s").performer(
-          "/performers/calendar-invite-cast/coral/panic.png",
-          {
+          });
+        overlay
+          .span("16s", "24s")
+          .performer("/performers/calendar-invite-cast/coral/panic.png", {
             lane: "coral",
             xPct: 0.5,
             yPct: 0.8,
             intensity: 0.04,
-          },
-        );
+          });
 
-        overlay.span("3s", "7.4s").performer(
-          "/performers/calendar-invite-cast/teal/observing.png",
-          {
+        overlay
+          .span("3s", "7.4s")
+          .performer("/performers/calendar-invite-cast/teal/observing.png", {
             lane: "teal",
             xPct: 0.14,
             yPct: 0.66,
             intensity: 0.2,
-          },
-        );
-        overlay.span("7.4s", "24s").performer(
-          "/performers/calendar-invite-cast/teal/peek.png",
-          {
+          });
+        overlay
+          .span("7.4s", "24s")
+          .performer("/performers/calendar-invite-cast/teal/peek.png", {
             lane: "teal",
             xPct: 0.14,
             yPct: 0.65,
             intensity: 0.22,
-          },
-        );
+          });
 
-        overlay.span("14.8s", "18.2s").performer(
-          "/performers/calendar-invite-cast/violet/composed.png",
-          {
+        overlay
+          .span("14.8s", "18.2s")
+          .performer("/performers/calendar-invite-cast/violet/composed.png", {
             lane: "violet",
             xPct: 0.86,
             yPct: 0.65,
             intensity: 0.2,
-          },
-        );
-        overlay.span("18.2s", "24s").performer(
-          "/performers/calendar-invite-cast/violet/accept.png",
-          {
+          });
+        overlay
+          .span("18.2s", "24s")
+          .performer("/performers/calendar-invite-cast/violet/accept.png", {
             lane: "violet",
             xPct: 0.86,
             yPct: 0.64,
             intensity: 0.22,
-          },
-        );
+          });
       })
       .audio((audio) => {
         audio.span("0s", "24s").bgm("/music/ambient-track.mp3", {
@@ -270,6 +254,5 @@ export default defineEpisode({
           fadeIn: "1.4s",
           fadeOut: "1.6s",
         });
-      })
-      .build(),
-});
+      }),
+);

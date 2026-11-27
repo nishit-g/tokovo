@@ -1,3 +1,4 @@
+import { parseTimeToFrames } from "@tokovo/core";
 import { VoiceManifest, VoiceSegment } from "../types/manifest.js";
 
 export interface VoicePlayEvent {
@@ -31,20 +32,8 @@ export class VoiceTrackBuilder {
   }
 
   private parseTime(time: string | number): number {
-    if (typeof time === "number") return time;
-
-    if (time.endsWith("s")) {
-      return Math.round(parseFloat(time) * this.fps);
-    }
-    if (time.endsWith("ms")) {
-      return Math.round((parseFloat(time) / 1000) * this.fps);
-    }
-    if (time.endsWith("f")) {
-      return parseInt(time, 10);
-    }
-    return Math.round(parseFloat(time) * this.fps);
+    return parseTimeToFrames(time, this.fps);
   }
-
   at(time: string | number): VoicePointBuilder {
     const frame = this.parseTime(time);
     return new VoicePointBuilder(this, frame);

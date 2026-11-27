@@ -58,6 +58,7 @@ import { OSTrackBuilder } from "./os-track.js";
 import { DeviceTrackBuilderV2 } from "./device-track.js";
 import { OverlayTrackBuilder } from "./overlay-track.js";
 import { HandPerformanceTrackBuilder } from "./hand-performance-track.js";
+import type { CinematicPlanBuilder } from "./cinematics.js";
 import { createDefaultEpisodeCinematics } from "./default-cinematics.js";
 
 // =============================================================================
@@ -184,7 +185,7 @@ class VoiceTrackBuilderInternal<T extends string> {
   }
 
   at(time: string | number): VoicePointBuilder<T> {
-    const frame = typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+    const frame = parseTimeToFrames(time, this._fps);
     return new VoicePointBuilder((item) => this._schedule.push(item), frame);
   }
 
@@ -209,12 +210,15 @@ export class NotificationPointBuilder {
   ) {}
 
   deliver(options: NotificationDeliveryOptions): string {
-    const id = options.id ?? `notification_${this.deviceId}_${this.frame}_${this.intents.length}`;
+    const id =
+      options.id ??
+      `notification_${this.deviceId}_${this.frame}_${this.intents.length}`;
     this.intents.push({
       ...options,
       id,
       deviceId: this.deviceId,
-      appInstanceId: options.appInstanceId ?? `${this.deviceId}:${options.appId}`,
+      appInstanceId:
+        options.appInstanceId ?? `${this.deviceId}:${options.appId}`,
       deliverAtFrame: this.frame,
       sequence: this.getOrder(),
     });
@@ -225,15 +229,33 @@ export class NotificationPointBuilder {
     this.interact("tap", notificationId);
   }
 
-  authenticate(notificationId?: string): void { this.interact("authenticate", notificationId); }
-  expand(notificationId: string): void { this.interact("expand", notificationId); }
-  expandGroup(notificationId: string): void { this.interact("expandGroup", notificationId); }
-  collapseGroup(notificationId: string): void { this.interact("collapseGroup", notificationId); }
-  swipeLeft(notificationId: string): void { this.interact("swipeLeft", notificationId); }
-  swipeRight(notificationId: string): void { this.interact("swipeRight", notificationId); }
-  displayAs(display: "count" | "stack" | "list"): void { this.interact("setDisplay", undefined, { display }); }
-  scrollHistory(position: number): void { this.interact("scrollHistory", undefined, { scrollPosition: position }); }
-  collapse(notificationId: string): void { this.interact("collapse", notificationId); }
+  authenticate(notificationId?: string): void {
+    this.interact("authenticate", notificationId);
+  }
+  expand(notificationId: string): void {
+    this.interact("expand", notificationId);
+  }
+  expandGroup(notificationId: string): void {
+    this.interact("expandGroup", notificationId);
+  }
+  collapseGroup(notificationId: string): void {
+    this.interact("collapseGroup", notificationId);
+  }
+  swipeLeft(notificationId: string): void {
+    this.interact("swipeLeft", notificationId);
+  }
+  swipeRight(notificationId: string): void {
+    this.interact("swipeRight", notificationId);
+  }
+  displayAs(display: "count" | "stack" | "list"): void {
+    this.interact("setDisplay", undefined, { display });
+  }
+  scrollHistory(position: number): void {
+    this.interact("scrollHistory", undefined, { scrollPosition: position });
+  }
+  collapse(notificationId: string): void {
+    this.interact("collapse", notificationId);
+  }
   beginReply(notificationId: string, inputSessionId: string): void {
     this.interact("beginReply", notificationId, { inputSessionId });
   }
@@ -250,7 +272,11 @@ export class NotificationPointBuilder {
     this.interact("dismiss", notificationId);
   }
 
-  markRead(notificationId: string, badgeCount: number, readTarget: NonNullable<NotificationInteractionIR["readTarget"]>): void {
+  markRead(
+    notificationId: string,
+    badgeCount: number,
+    readTarget: NonNullable<NotificationInteractionIR["readTarget"]>,
+  ): void {
     this.interact("markRead", notificationId, { badgeCount, readTarget });
   }
 
@@ -269,7 +295,16 @@ export class NotificationPointBuilder {
   private interact(
     type: NotificationInteractionIR["type"],
     notificationId?: string,
-    options: Pick<NotificationInteractionIR, "actionId" | "replyText" | "badgeCount" | "readTarget" | "inputSessionId" | "display" | "scrollPosition"> = {},
+    options: Pick<
+      NotificationInteractionIR,
+      | "actionId"
+      | "replyText"
+      | "badgeCount"
+      | "readTarget"
+      | "inputSessionId"
+      | "display"
+      | "scrollPosition"
+    > = {},
   ): void {
     this.interactions.push({
       deviceId: this.deviceId,
@@ -319,6 +354,9 @@ export class EpisodeBuilder {
   private _id: string;
   private _fps: number;
   private _durationInFrames: number;
+  private _automaticDuration: boolean;
+  private _requiredEnd = 1;
+  private _outputSize?: { width: number; height: number };
   private _title?: string;
   private _description?: string;
   private _seed?: number | string;
@@ -332,6 +370,15 @@ export class EpisodeBuilder {
   private _markers: Marker[] = [];
   private _sections: Section[] = [];
   private _declarationOrder = 0;
+  /** Optional diagnostic observer; never serialized into the episode. */
+  onDeclaration?: (order: number) => void;
+
+  private nextDeclarationOrder(): number {
+    const order = this._declarationOrder++;
+    this.onDeclaration?.(order);
+    return order;
+  }
+
   private _plugins: CompilerPlugin[] = [];
   private _voiceConfig:
     | {
@@ -342,21 +389,86 @@ export class EpisodeBuilder {
   private _background?: BackgroundConfigIR;
   private _handPerformances: HandPerformanceIR[] = [];
   private _cinematics?: EpisodeCinematicsIR;
+  private _focusRanges: { start: number; end: number; label: string }[] = [];
+  private _callRanges: { deviceId: string; start: number; end: number }[] = [];
+  private _directors: ((camera: CinematicPlanBuilder) => void)[] = [];
 
   constructor(id: string, config: TrackEpisodeConfig) {
     this._id = id;
     this._fps = config.fps;
-    this._durationInFrames = parseTimeToFrames(config.duration, config.fps);
+    this._automaticDuration = config.duration === "auto";
+    this._durationInFrames = this._automaticDuration
+      ? 1
+      : parseTimeToFrames(config.duration, config.fps);
+    if (this._durationInFrames < 1)
+      throw new Error("Episode duration must be positive");
     this._title = config.title;
     this._description = config.description;
     this._seed = config.seed;
+  }
+
+  /** Reserve timeline space for an action, scene, or known asset tail. */
+  extendTo(time: string | number): this {
+    const frame = parseTimeToFrames(time, this._fps);
+    if (frame < 0) throw new Error("Timeline end cannot be negative");
+    this._requiredEnd = Math.max(this._requiredEnd, frame);
+    return this;
+  }
+
+  outputSize(size: { width: number; height: number }): this {
+    this._outputSize = size;
+    return this;
+  }
+
+  get fps(): number {
+    return this._fps;
+  }
+  get id(): string {
+    return this._id;
   }
 
   /**
    * Attach the camera-independent stage and selectable Camera VNext plans.
    * This is replacement authoring data, not a translation into camera events.
    */
+  claimCameraFocus(start: number, end: number, label = "camera"): void {
+    const conflict = this._focusRanges.find(
+      (range) => start < range.end && end > range.start,
+    );
+    if (conflict)
+      throw new Error(
+        `Camera focus conflict: "${label}" at frames ${start}..${end} overlaps "${conflict.label}" at ${conflict.start}..${conflict.end}; move the later focus to frame ${conflict.end} or use one group shot`,
+      );
+    this._focusRanges.push({ start, end, label });
+  }
+
+  claimDeviceCall(deviceId: string, start: number, end: number): void {
+    if (!this._devices.some((device) => device.id === deviceId))
+      throw new Error(`Unknown call device "${deviceId}"`);
+    if (
+      this._callRanges.some(
+        (range) =>
+          range.deviceId === deviceId && start < range.end && end > range.start,
+      )
+    )
+      throw new Error(`Overlapping calls on device "${deviceId}"`);
+    this._callRanges.push({ deviceId, start, end });
+  }
+
+  direct(fn: (camera: CinematicPlanBuilder) => void): this {
+    if (this._cinematics)
+      throw new Error(
+        "Use direct() or a complete cinematics() program, not both",
+      );
+    this._directors.push(fn);
+    return this;
+  }
+
   cinematics(programs: EpisodeCinematicsIR): this {
+    if (this._directors.length)
+      throw new Error(
+        "Use direct() or a complete cinematics() program, not both",
+      );
     this._cinematics = programs;
     return this;
   }
@@ -367,9 +479,13 @@ export class EpisodeBuilder {
   ): this {
     const builder = new VoiceTrackBuilderInternal(this._fps, script);
     fn(builder);
+    if (this._voiceConfig && this._voiceConfig.script.id !== script.id)
+      throw new Error(
+        "An episode voice track must use one prepared script manifest",
+      );
     this._voiceConfig = {
       script: script as VoiceScriptDefinition<string>,
-      schedule: builder.schedule as VoiceScheduleItem<string>[],
+      schedule: [...(this._voiceConfig?.schedule ?? []), ...builder.schedule],
     };
     return this;
   }
@@ -378,6 +494,8 @@ export class EpisodeBuilder {
    * Add a device to the episode.
    */
   device(id: string, profile: string, options: DeviceOptions): this {
+    if (this._devices.some((device) => device.id === id))
+      throw new Error(`Duplicate device: ${id}`);
     this._devices.push({
       id,
       profile,
@@ -393,6 +511,18 @@ export class EpisodeBuilder {
       screenRecording: options.screenRecording,
     });
     return this;
+  }
+
+  getAppSnapshot(appId: string, deviceId: string): unknown {
+    return this._appSnapshots.find(
+      (entry) => entry.appId === appId && entry.deviceId === deviceId,
+    )?.snapshot;
+  }
+
+  hasAppInitialView(appId: string, deviceId: string): boolean {
+    return this._initialViews.some(
+      (entry) => entry.appId === appId && entry.deviceId === deviceId,
+    );
   }
 
   snapshot(
@@ -413,7 +543,12 @@ export class EpisodeBuilder {
     return this;
   }
 
-  view(appId: string, deviceId: string, view: unknown, options: ViewOptions = {}): this {
+  view(
+    appId: string,
+    deviceId: string,
+    view: unknown,
+    options: ViewOptions = {},
+  ): this {
     this._initialViews = this._initialViews.filter(
       (entry) => !(entry.appId === appId && entry.deviceId === deviceId),
     );
@@ -457,7 +592,9 @@ export class EpisodeBuilder {
     fn: TrackFn<HandPerformanceTrackBuilder>,
   ): this {
     if (!this._devices.some((device) => device.id === deviceId)) {
-      throw new Error(`Cannot attach hand performance to unknown device "${deviceId}"`);
+      throw new Error(
+        `Cannot attach hand performance to unknown device "${deviceId}"`,
+      );
     }
 
     const builder = new HandPerformanceTrackBuilder(this._fps);
@@ -482,7 +619,9 @@ export class EpisodeBuilder {
    * Add an audio track.
    */
   audio(fn: TrackFn<AudioTrackBuilder>): this {
-    const builder = new AudioTrackBuilder(this._fps, () => this._declarationOrder++);
+    const builder = new AudioTrackBuilder(this._fps, () =>
+      this.nextDeclarationOrder(),
+    );
     fn(builder);
     this._events.push(...builder._events);
     return this;
@@ -493,7 +632,9 @@ export class EpisodeBuilder {
    * Renders above devices and is unaffected by camera transforms.
    */
   overlay(fn: TrackFn<OverlayTrackBuilder>): this {
-    const builder = new OverlayTrackBuilder(this._fps, () => this._declarationOrder++);
+    const builder = new OverlayTrackBuilder(this._fps, () =>
+      this.nextDeclarationOrder(),
+    );
     fn(builder);
     this._events.push(...builder._events);
     return this;
@@ -504,9 +645,13 @@ export class EpisodeBuilder {
    */
   os(deviceId: string, fn: TrackFn<OSTrackBuilder>): this {
     if (!this._devices.some((device) => device.id === deviceId)) {
-      throw new Error(`Cannot author OS track for unknown device "${deviceId}"`);
+      throw new Error(
+        `Cannot author OS track for unknown device "${deviceId}"`,
+      );
     }
-    const builder = new OSTrackBuilder(this._fps, deviceId, () => this._declarationOrder++);
+    const builder = new OSTrackBuilder(this._fps, deviceId, () =>
+      this.nextDeclarationOrder(),
+    );
     fn(builder);
     this._events.push(...builder._events);
     return this;
@@ -518,16 +663,23 @@ export class EpisodeBuilder {
    * notifications, keyboard, badges, screen recording, etc.
    */
   deviceTrack(deviceId: string, fn: TrackFn<DeviceTrackBuilderV2>): this {
-    const builder = new DeviceTrackBuilderV2(this._fps, deviceId, () => this._declarationOrder++);
+    const builder = new DeviceTrackBuilderV2(this._fps, deviceId, () =>
+      this.nextDeclarationOrder(),
+    );
     fn(builder);
     this._events.push(...builder._events);
     return this;
   }
 
   /** Author OS-owned notification delivery and interaction data. */
-  notificationTrack(deviceId: string, fn: TrackFn<NotificationTrackBuilder>): this {
+  notificationTrack(
+    deviceId: string,
+    fn: TrackFn<NotificationTrackBuilder>,
+  ): this {
     if (!this._devices.some((device) => device.id === deviceId)) {
-      throw new Error(`Cannot author notification track for unknown device "${deviceId}"`);
+      throw new Error(
+        `Cannot author notification track for unknown device "${deviceId}"`,
+      );
     }
     fn(
       new NotificationTrackBuilder(
@@ -535,7 +687,7 @@ export class EpisodeBuilder {
         deviceId,
         this._notificationIntents,
         this._notificationInteractions,
-        () => this._declarationOrder++,
+        () => this.nextDeclarationOrder(),
       ),
     );
     return this;
@@ -560,9 +712,13 @@ export class EpisodeBuilder {
     const appId = options.appId ?? device.app;
     const startFrame = parseTimeToFrames(options.at, this._fps);
     const endFrame =
-      options.until === undefined ? undefined : parseTimeToFrames(options.until, this._fps);
+      options.until === undefined
+        ? undefined
+        : parseTimeToFrames(options.until, this._fps);
     const submitAtFrame =
-      options.submitAt === undefined ? undefined : parseTimeToFrames(options.submitAt, this._fps);
+      options.submitAt === undefined
+        ? undefined
+        : parseTimeToFrames(options.submitAt, this._fps);
 
     this._inputSessions.push({
       id: options.id,
@@ -591,7 +747,9 @@ export class EpisodeBuilder {
   notify(deviceId: string, options: NotificationIntentOptions): string {
     const device = this._devices.find((candidate) => candidate.id === deviceId);
     if (!device) {
-      throw new Error(`Cannot author notification for unknown device "${deviceId}"`);
+      throw new Error(
+        `Cannot author notification for unknown device "${deviceId}"`,
+      );
     }
     const { at, ...intent } = options;
     const deliverAtFrame = parseTimeToFrames(at, this._fps);
@@ -604,7 +762,7 @@ export class EpisodeBuilder {
       deviceId,
       appInstanceId: options.appInstanceId ?? `${deviceId}:${options.appId}`,
       deliverAtFrame,
-      sequence: this._declarationOrder++,
+      sequence: this.nextDeclarationOrder(),
     });
     return id;
   }
@@ -616,7 +774,9 @@ export class EpisodeBuilder {
     options: NotificationInteractionOptions,
   ): this {
     if (!this._devices.some((device) => device.id === deviceId)) {
-      throw new Error(`Cannot author notification interaction for unknown device "${deviceId}"`);
+      throw new Error(
+        `Cannot author notification interaction for unknown device "${deviceId}"`,
+      );
     }
     const { at, ...interaction } = options;
     this._notificationInteractions.push({
@@ -624,12 +784,16 @@ export class EpisodeBuilder {
       deviceId,
       notificationId,
       atFrame: parseTimeToFrames(at, this._fps),
-      sequence: this._declarationOrder++,
+      sequence: this.nextDeclarationOrder(),
     });
     return this;
   }
 
-  setNotificationCenter(deviceId: string, open: boolean, at: string | number): this {
+  setNotificationCenter(
+    deviceId: string,
+    open: boolean,
+    at: string | number,
+  ): this {
     return this.interactWithNotification(deviceId, undefined, {
       at,
       type: open ? "openCenter" : "closeCenter",
@@ -658,7 +822,7 @@ export class EpisodeBuilder {
     factory: (() => T) | ((getOrder: () => number) => T),
     fn: TrackFn<T>,
   ): this {
-    const getOrder = () => this._declarationOrder++;
+    const getOrder = () => this.nextDeclarationOrder();
     // Do not inspect Function.length here: default/rest parameters and transformed
     // functions make runtime arity unreliable. Extra arguments are safe for
     // JavaScript factories and keep every app track on the central counter.
@@ -679,7 +843,7 @@ export class EpisodeBuilder {
       kind: "MARKER" as const,
       type: "MARK" as const,
       payload: { id },
-      _declarationOrder: this._declarationOrder++,
+      _declarationOrder: this.nextDeclarationOrder(),
     });
     return this;
   }
@@ -697,14 +861,14 @@ export class EpisodeBuilder {
         kind: "MARKER" as const,
         type: "SECTION_START" as const,
         payload: { id },
-        _declarationOrder: this._declarationOrder++,
+        _declarationOrder: this.nextDeclarationOrder(),
       },
       {
         at: endFrame,
         kind: "MARKER" as const,
         type: "SECTION_END" as const,
         payload: { id },
-        _declarationOrder: this._declarationOrder++,
+        _declarationOrder: this.nextDeclarationOrder(),
       },
     );
     return this;
@@ -723,7 +887,50 @@ export class EpisodeBuilder {
    * Build the TrackEpisodeIR.
    */
   build(): TrackEpisodeIR {
-    let allEvents = [...this._events];
+    let allEvents = this._events.map((event) => ({ ...event }));
+    let declarationOrder = this._declarationOrder;
+    const requiredEnd = Math.max(
+      this._requiredEnd,
+      ...this._events.map((event) =>
+        event.kind === "OVERLAY" && event.type === "SHOW"
+          ? event.at + Math.max(1, event.payload.durationFrames ?? 1)
+          : (event.kind === "MARKER" && event.type === "SECTION_END") ||
+              (event.kind === "AUDIO" && event.type === "BGM_END")
+            ? event.at
+            : event.at + 1,
+      ),
+      ...this._handPerformances.flatMap((performance) =>
+        performance.cues.map((cue) => cue.endFrame),
+      ),
+      ...this._sections.map((section) => section.endFrame),
+      ...this._inputSessions.map(
+        (session) =>
+          (session.endFrame ?? session.submitAtFrame ?? session.startFrame) + 1,
+      ),
+      ...this._notificationIntents.map((intent) => intent.deliverAtFrame + 1),
+      ...this._notificationInteractions.map(
+        (interaction) => interaction.atFrame + 1,
+      ),
+      ...(this._voiceConfig?.schedule.map((item) => {
+        const segment = this._voiceConfig!.script.segments[item.segmentId];
+        if (!segment)
+          throw new Error(`Unknown voice segment: ${item.segmentId}`);
+        const speed = item.speed ?? 1;
+        if (!Number.isFinite(speed) || speed <= 0)
+          throw new Error(`Invalid voice speed: ${speed}`);
+        return (
+          item.at +
+          Math.ceil(
+            ((segment.endMs - segment.startMs) * this._fps) / (1000 * speed),
+          )
+        );
+      }) ?? []),
+    );
+    if (this._automaticDuration) this._durationInFrames = requiredEnd;
+    if (requiredEnd > this._durationInFrames)
+      throw new Error(
+        `Episode "${this._id}" requires ${requiredEnd} frames but its fixed duration is ${this._durationInFrames}`,
+      );
     const plugins = [...this._plugins];
 
     if (plugins.length > 0) {
@@ -735,7 +942,7 @@ export class EpisodeBuilder {
 
         for (const event of generatedEvents) {
           if (event._declarationOrder === undefined) {
-            event._declarationOrder = this._declarationOrder++;
+            event._declarationOrder = declarationOrder++;
           }
         }
 
@@ -756,25 +963,34 @@ export class EpisodeBuilder {
       title: this._title,
       description: this._description,
       seed: this._seed,
-      devices: this._devices,
+      devices: structuredClone(this._devices),
       appSnapshots: this._appSnapshots,
       initialViews: this._initialViews,
       events: sortedEvents,
-      inputSessions: this._inputSessions.length > 0 ? [...this._inputSessions] : undefined,
+      inputSessions:
+        this._inputSessions.length > 0 ? [...this._inputSessions] : undefined,
       notificationIntents:
-        this._notificationIntents.length > 0 ? [...this._notificationIntents] : undefined,
+        this._notificationIntents.length > 0
+          ? [...this._notificationIntents]
+          : undefined,
       notificationInteractions:
-        this._notificationInteractions.length > 0 ? [...this._notificationInteractions] : undefined,
+        this._notificationInteractions.length > 0
+          ? [...this._notificationInteractions]
+          : undefined,
       markers: this._markers,
       sections: this._sections,
       background: this._background,
-      handPerformances: this._handPerformances.length > 0 ? this._handPerformances : undefined,
+      handPerformances:
+        this._handPerformances.length > 0 ? this._handPerformances : undefined,
       cinematics:
         this._cinematics ??
         createDefaultEpisodeCinematics({
           fps: this._fps,
           durationInFrames: this._durationInFrames,
           devices: this._devices,
+          size: this._outputSize,
+          direct: (camera) =>
+            this._directors.forEach((direct) => direct(camera)),
         }),
       voice: this._voiceConfig
         ? {
@@ -783,13 +999,15 @@ export class EpisodeBuilder {
             usePerSegmentControl: true,
             segmentSchedule: this._voiceConfig.schedule,
             durationMs: this._voiceConfig.script.durationMs,
-            segments: Object.values(this._voiceConfig.script.segments).map((seg) => ({
-              id: seg.id,
-              startMs: seg.startMs,
-              endMs: seg.endMs,
-              durationMs: seg.endMs - seg.startMs,
-              speaker: seg.speaker,
-            })),
+            segments: Object.values(this._voiceConfig.script.segments).map(
+              (seg) => ({
+                id: seg.id,
+                startMs: seg.startMs,
+                endMs: seg.endMs,
+                durationMs: seg.endMs - seg.startMs,
+                speaker: seg.speaker,
+              }),
+            ),
           }
         : undefined,
     };
@@ -803,7 +1021,9 @@ export class EpisodeBuilder {
     };
   }
 
-  private _orderPluginsByDependencies(plugins: CompilerPlugin[]): CompilerPlugin[] {
+  private _orderPluginsByDependencies(
+    plugins: CompilerPlugin[],
+  ): CompilerPlugin[] {
     const ordered: CompilerPlugin[] = [];
     const visited = new Set<string>();
     const visiting = new Set<string>();
@@ -860,6 +1080,9 @@ export class EpisodeBuilder {
  *   .build();
  * ```
  */
-export function episode(id: string, config: TrackEpisodeConfig): EpisodeBuilder {
+export function episode(
+  id: string,
+  config: TrackEpisodeConfig,
+): EpisodeBuilder {
   return new EpisodeBuilder(id, config);
 }

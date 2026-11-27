@@ -1,4 +1,3 @@
-import { TEAMS_SELF_USER_ID } from "../constants.js";
 import type {
   TeamsDraftSetPayload,
   TeamsMessage,
@@ -46,17 +45,17 @@ function recordMessage(
   const senderId = payload.senderId;
   const senderName = defaultSenderName(state, senderId, payload.senderName);
   const mentionedUserIds = payload.mentionedUserIds ?? [];
-  const isFromMe = senderId === TEAMS_SELF_USER_ID;
+  const isFromMe = senderId === state.currentUserId;
 
   if (target.kind === "dm") {
-    const dm = ensureDm(state, target.dmId, [senderId, TEAMS_SELF_USER_ID]);
+    const dm = ensureDm(state, target.dmId, [senderId, state.currentUserId]);
     dm.lastMessageId = payload.messageId;
   } else {
     const channel = ensureChannel(state, target.channelId, target.channelId);
     const thread = ensureThread(state, threadId, {
       channelId: target.channelId,
       title: state.threads[threadId]?.title ?? threadId,
-      participantIds: [senderId, TEAMS_SELF_USER_ID],
+      participantIds: [senderId, state.currentUserId],
     });
     if (!channel.threadIds.includes(threadId)) {
       channel.threadIds.push(threadId);
@@ -93,7 +92,7 @@ function recordMessage(
     dm.lastMessageId = payload.messageId;
     if (direction === "receive" && !isTargetActive(state, target)) {
       dm.unreadCount += 1;
-      if (mentionedUserIds.includes(TEAMS_SELF_USER_ID)) {
+      if (mentionedUserIds.includes(state.currentUserId)) {
         dm.mentionCount += 1;
       }
     } else {
@@ -111,7 +110,7 @@ function recordMessage(
     if (direction === "receive" && !isTargetActive(state, target)) {
       channel.unreadCount += 1;
       thread.unreadCount += 1;
-      if (mentionedUserIds.includes(TEAMS_SELF_USER_ID)) {
+      if (mentionedUserIds.includes(state.currentUserId)) {
         channel.mentionCount += 1;
         thread.mentionCount += 1;
       }
@@ -187,11 +186,7 @@ export function handleTypingEnd(state: TeamsState, payload: TeamsTypingEndPayloa
   }
 }
 
-export function handleDraftSet(
-  state: TeamsState,
-  payload: TeamsDraftSetPayload,
-  at: number,
-): void {
+export function handleDraftSet(state: TeamsState, payload: TeamsDraftSetPayload, at: number): void {
   const key = targetKey(payload.target);
   if (payload.target.kind === "dm") {
     ensureDm(state, payload.target.dmId).draftText = payload.text;

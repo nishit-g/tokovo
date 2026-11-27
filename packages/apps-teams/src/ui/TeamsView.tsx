@@ -1,9 +1,6 @@
 import React from "react";
 import { useAppViewport } from "@tokovo/react";
-import {
-  requireAppStateForDevice,
-  type PluginViewProps,
-} from "@tokovo/core";
+import { requireAppStateForDevice, type PluginViewProps } from "@tokovo/core";
 import { TEAMS_APP_ID, TEAMS_TABS } from "../constants.js";
 import type { TeamsState } from "../types/index.js";
 import {
@@ -37,7 +34,7 @@ const TABS = [
 
 function BottomTabs({ activeTab }: { activeTab: TeamsState["ui"]["activeTab"] }) {
   return (
-    <div style={tabBarStyle}>
+    <div style={{ ...tabBarStyle, height: 52, flexShrink: 0 }}>
       {TABS.map((tab) => {
         const active = tab.id === activeTab;
         return (
@@ -86,11 +83,7 @@ const TeamsSurface: React.FC<{ state: TeamsState }> = ({ state }) => {
 };
 
 export const TeamsView: React.FC<PluginViewProps> = ({ world, deviceId, platform }) => {
-  const state = requireAppStateForDevice<TeamsState>(
-    world,
-    TEAMS_APP_ID,
-    deviceId,
-  );
+  const state = requireAppStateForDevice<TeamsState>(world, TEAMS_APP_ID, deviceId);
   const device = world.devices[deviceId];
   if (!device) {
     throw new Error(`TEAMS_DEVICE_MISSING: "${deviceId}" is not in world state.`);

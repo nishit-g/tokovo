@@ -73,7 +73,7 @@ export function selectActiveDraftText(state: TeamsState): string {
 
 export function selectActiveTypingUserIds(state: TeamsState): string[] {
   const key = selectActiveTargetKey(state);
-  const typingFromMap = key ? state.typing[key]?.userIds ?? [] : [];
+  const typingFromMap = key ? (state.typing[key]?.userIds ?? []) : [];
   if (typingFromMap.length > 0) {
     return typingFromMap;
   }
@@ -116,11 +116,9 @@ export function selectChatListRows(state: TeamsState) {
 
   const dmRows = Object.values(state.dms).map((dm) => {
     const lastMessage = dm.lastMessageId ? state.messages[dm.lastMessageId] : undefined;
-    const participantIds = dm.participantIds.filter((id) => id !== "u_me");
+    const participantIds = dm.participantIds.filter((id) => id !== state.currentUserId);
     const primaryParticipantId = participantIds[0] ?? dm.participantIds[0];
-    const primaryParticipant = primaryParticipantId
-      ? state.users[primaryParticipantId]
-      : undefined;
+    const primaryParticipant = primaryParticipantId ? state.users[primaryParticipantId] : undefined;
     const participantNames = participantIds
       .map((id) => state.users[id]?.displayName ?? id)
       .filter(Boolean);
@@ -187,9 +185,7 @@ export function selectChatListRows(state: TeamsState) {
     };
   });
 
-  const rows = [...dmRows, ...channelRows].sort(
-    (a, b) => (b.timeFrame ?? 0) - (a.timeFrame ?? 0),
-  );
+  const rows = [...dmRows, ...channelRows].sort((a, b) => (b.timeFrame ?? 0) - (a.timeFrame ?? 0));
 
   if (filter === "unread") {
     return rows.filter((row) => row.unreadCount > 0);

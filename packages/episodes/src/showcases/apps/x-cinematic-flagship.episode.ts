@@ -1,11 +1,10 @@
-import { episode } from "../../code-first-episode.js";
-import { defineEpisode } from "../../types/episode-definition.js";
+import { defineEpisode } from "../../authoring.js";
 import { xCinematicFlagship } from "./x-cinematic-flagship.camera.js";
 
 const baseTime = new Date("2026-07-20T20:42:00.000Z").getTime();
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "x-cinematic-flagship",
     title: "X Cinematic Flagship",
     description:
@@ -25,18 +24,12 @@ export default defineEpisode({
       "poll",
       "video",
     ],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1260,
-    apps: ["app_x"],
+    fps: 30,
+    duration: "42s",
   },
-  build: () =>
-    episode("x-cinematic-flagship", {
-      fps: 30,
-      duration: "42s",
-      title: "X Cinematic Flagship",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_x",
         appearance: "dark",
@@ -267,6 +260,5 @@ export default defineEpisode({
         x.at("37.8s").navigate("profile", { userId: "x_creator" });
         x.at("39.0s").setProfileTab("media");
         x.at("40.2s").setProfileTab("posts");
-      })
-      .build(),
-});
+      }),
+);

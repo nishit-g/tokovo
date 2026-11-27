@@ -13,4 +13,6 @@ if (!existsSync(cliPath)) {
   process.exit(1);
 }
 
+const { register } = await import("tsx/esm/api");
+register();
 await import(pathToFileURL(cliPath).href);

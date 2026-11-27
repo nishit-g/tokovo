@@ -26,12 +26,23 @@ import {
   REFERENCE_RELEASE_PERFORMANCE_BUDGET,
 } from "./render-performance";
 
+import {
+  diagnoseEpisode,
+  selectPreviewRange,
+  explainEpisodeFrame,
+  formatFrameExplanation,
+} from "video-runner/authoring-diagnostics";
+import { getEpisodeRenderData } from "video-runner/render-data";
+
 const DEFAULT_EPISODE_ID = "v2-creator-series-showcase";
 
 function argValue(flag: string): string | undefined {
   const index = process.argv.indexOf(flag);
   if (index === -1) return undefined;
-  return process.argv[index + 1];
+  const value = process.argv[index + 1];
+  if (value === undefined || value.startsWith("--"))
+    throw new Error(`${flag} requires a value.`);
+  return value;
 }
 
 function positional(index: number): string | undefined {
@@ -69,13 +80,26 @@ async function runDoctor(): Promise<void> {
 
 async function runRender(): Promise<void> {
   const episodeId =
-    argValue("--episode") ?? positional(1) ?? process.env.EPISODE_ID ?? DEFAULT_EPISODE_ID;
+    argValue("--episode") ??
+    positional(1) ??
+    process.env.EPISODE_ID ??
+    DEFAULT_EPISODE_ID;
   const profile =
-    (argValue("--profile") as "fast-preview" | "review" | "release" | undefined) ??
-    (process.env.PROFILE as "fast-preview" | "review" | "release" | undefined) ??
+    (argValue("--profile") as
+      | "fast-preview"
+      | "review"
+      | "release"
+      | undefined) ??
+    (process.env.PROFILE as
+      | "fast-preview"
+      | "review"
+      | "release"
+      | undefined) ??
     "review";
-  const jobId = argValue("--job") ?? process.env.JOB_ID ?? `manual-${Date.now()}`;
-  const cameraPlanId = argValue("--camera-plan") ?? process.env.CAMERA_PLAN_ID ?? undefined;
+  const jobId =
+    argValue("--job") ?? process.env.JOB_ID ?? `manual-${Date.now()}`;
+  const cameraPlanId =
+    argValue("--camera-plan") ?? process.env.CAMERA_PLAN_ID ?? undefined;
   const frameRange = optionalFrameRange();
 
   const result = await renderEpisodeArtifact({
@@ -116,10 +140,86 @@ async function runRender(): Promise<void> {
   );
 }
 
+async function runPreview(): Promise<void> {
+  const episodeId =
+    argValue("--episode") ?? process.env.EPISODE_ID ?? DEFAULT_EPISODE_ID;
+  const { schedule, ir } = diagnoseEpisode(episodeId);
+  if (process.argv.includes("--list")) {
+    console.log(JSON.stringify(schedule, null, 2));
+    return;
+  }
+  const frameRange = selectPreviewRange(schedule, ir.durationInFrames, {
+    scene: argValue("--scene"),
+    from: argValue("--from"),
+    to: argValue("--to"),
+  });
+  if (process.argv.includes("--dry-run")) {
+    console.log(
+      JSON.stringify(
+        {
+          episodeId,
+          frameRange,
+          durationInFrames: frameRange[1] - frameRange[0] + 1,
+          fps: ir.fps,
+        },
+        null,
+        2,
+      ),
+    );
+    return;
+  }
+  const result = await renderEpisodeArtifact({
+    episodeId,
+    jobId: argValue("--job") ?? `preview-${Date.now()}`,
+    profile: "fast-preview",
+    cameraPlanId: argValue("--camera-plan"),
+    frameRange,
+    localOnly: true,
+    renderData: await getEpisodeRenderData(episodeId),
+  });
+  console.log(
+    JSON.stringify(
+      {
+        episodeId,
+        frameRange,
+        videoPath: result.videoPath,
+        posterPath: result.posterPath,
+        metadataPath: result.metadataPath,
+      },
+      null,
+      2,
+    ),
+  );
+}
+
+async function runInspect(): Promise<void> {
+  const episodeId =
+    argValue("--episode") ?? process.env.EPISODE_ID ?? DEFAULT_EPISODE_ID;
+  const rawFrame = argValue("--frame");
+  if (rawFrame === undefined || rawFrame.trim() === "")
+    throw new Error("inspect requires --frame <source-frame>.");
+  const report = await explainEpisodeFrame({
+    episodeId,
+    frame: Number(rawFrame),
+    cameraPlanId: argValue("--camera-plan"),
+    outputId: argValue("--output"),
+  });
+  const output = process.argv.includes("--json")
+    ? JSON.stringify(report, null, 2) + "\n"
+    : formatFrameExplanation(report);
+  const reportPath = argValue("--report");
+  if (reportPath) await fs.writeFile(reportPath, output, "utf8");
+  console.log(output);
+}
+
 async function runArtifactUrls(): Promise<void> {
   const episodeId =
-    argValue("--episode") ?? positional(1) ?? process.env.EPISODE_ID ?? DEFAULT_EPISODE_ID;
-  const expiresInRaw = argValue("--expires-in") ?? process.env.EXPIRES_IN ?? "3600";
+    argValue("--episode") ??
+    positional(1) ??
+    process.env.EPISODE_ID ??
+    DEFAULT_EPISODE_ID;
+  const expiresInRaw =
+    argValue("--expires-in") ?? process.env.EXPIRES_IN ?? "3600";
   const expiresInSeconds = Number(expiresInRaw);
   if (!Number.isFinite(expiresInSeconds) || expiresInSeconds < 1) {
     throw createRenderServiceError({
@@ -147,7 +247,10 @@ async function runArtifactUrls(): Promise<void> {
 
   const presignedUrls =
     artifact.artifact.storageProvider === "r2"
-      ? await createPresignedArtifactUrls(artifact.artifact, Math.floor(expiresInSeconds))
+      ? await createPresignedArtifactUrls(
+          artifact.artifact,
+          Math.floor(expiresInSeconds),
+        )
       : {
           videoUrl: null,
           posterUrl: null,
@@ -197,9 +300,11 @@ function positiveBudget(flag: string, fallback: number): number {
 }
 
 async function runReferenceBenchmark(): Promise<void> {
-  const episodeId = argValue("--episode") ?? REFERENCE_RELEASE_PERFORMANCE_BUDGET.episodeId;
+  const episodeId =
+    argValue("--episode") ?? REFERENCE_RELEASE_PERFORMANCE_BUDGET.episodeId;
   const cameraPlanId =
-    argValue("--camera-plan") ?? REFERENCE_RELEASE_PERFORMANCE_BUDGET.cameraPlanId;
+    argValue("--camera-plan") ??
+    REFERENCE_RELEASE_PERFORMANCE_BUDGET.cameraPlanId;
   const coldBudgetMs = positiveBudget(
     "--cold-budget-ms",
     REFERENCE_RELEASE_PERFORMANCE_BUDGET.coldMs,
@@ -208,7 +313,9 @@ async function runReferenceBenchmark(): Promise<void> {
     "--warm-budget-ms",
     REFERENCE_RELEASE_PERFORMANCE_BUDGET.warmMs,
   );
-  const cacheRoot = await fs.mkdtemp(path.join(os.tmpdir(), "tokovo-render-benchmark-"));
+  const cacheRoot = await fs.mkdtemp(
+    path.join(os.tmpdir(), "tokovo-render-benchmark-"),
+  );
   const previousCacheRoot = process.env.TOKOVO_RENDER_CACHE_ROOT;
   process.env.TOKOVO_RENDER_CACHE_ROOT = cacheRoot;
   const runId = Date.now();
@@ -226,13 +333,17 @@ async function runReferenceBenchmark(): Promise<void> {
       jobId: `reference-benchmark-${runId}-warm`,
       profile: "release",
     });
-    const [coldVideoSha256, warmVideoSha256, coldPosterSha256, warmPosterSha256] =
-      await Promise.all([
-        sha256File(cold.videoPath),
-        sha256File(warm.videoPath),
-        sha256File(cold.posterPath),
-        sha256File(warm.posterPath),
-      ]);
+    const [
+      coldVideoSha256,
+      warmVideoSha256,
+      coldPosterSha256,
+      warmPosterSha256,
+    ] = await Promise.all([
+      sha256File(cold.videoPath),
+      sha256File(warm.videoPath),
+      sha256File(cold.posterPath),
+      sha256File(warm.posterPath),
+    ]);
     const result = evaluateReferenceRenderPerformance({
       coldMs: cold.metadata.timingMs.total,
       warmMs: warm.metadata.timingMs.total,
@@ -254,7 +365,8 @@ async function runReferenceBenchmark(): Promise<void> {
           budgets: {
             coldMs: coldBudgetMs,
             warmMs: warmBudgetMs,
-            maximumWarmToColdRatio: REFERENCE_RELEASE_PERFORMANCE_BUDGET.maximumWarmToColdRatio,
+            maximumWarmToColdRatio:
+              REFERENCE_RELEASE_PERFORMANCE_BUDGET.maximumWarmToColdRatio,
           },
           ...result,
           cold: {
@@ -286,9 +398,18 @@ async function runReferenceBenchmark(): Promise<void> {
 async function runCameraCommand(): Promise<void> {
   const action = positional(1) ?? "programs";
   const episodeId =
-    argValue("--episode") ?? positional(2) ?? process.env.EPISODE_ID ?? DEFAULT_EPISODE_ID;
+    argValue("--episode") ??
+    positional(2) ??
+    process.env.EPISODE_ID ??
+    DEFAULT_EPISODE_ID;
   if (action === "programs") {
-    console.log(JSON.stringify(await getEpisodeCameraProgramManifests(episodeId), null, 2));
+    console.log(
+      JSON.stringify(
+        await getEpisodeCameraProgramManifests(episodeId),
+        null,
+        2,
+      ),
+    );
     return;
   }
   if (action === "explain") {
@@ -332,7 +453,11 @@ async function runCameraCommand(): Promise<void> {
   }
   if (action === "subjects") {
     console.log(
-      JSON.stringify({ episodeId, schemas: getRegisteredCinematicSubjectSchemas() }, null, 2),
+      JSON.stringify(
+        { episodeId, schemas: getRegisteredCinematicSubjectSchemas() },
+        null,
+        2,
+      ),
     );
     return;
   }
@@ -358,6 +483,15 @@ async function main(): Promise<void> {
       process.env.TOKOVO_EPISODE_CATALOG_PROFILE =
         process.env.TOKOVO_EPISODE_CATALOG_PROFILE ?? "showcase";
       await runRender();
+      return;
+    }
+
+    if (command === "preview") {
+      await runPreview();
+      return;
+    }
+    if (command === "inspect") {
+      await runInspect();
       return;
     }
 

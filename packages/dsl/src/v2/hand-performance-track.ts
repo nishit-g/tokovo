@@ -103,7 +103,7 @@ export class HandPerformanceTrackBuilder {
 
   at(time: string | number): HandPerformancePointBuilder {
     const frame =
-      typeof time === "number" ? time : parseTimeToFrames(time, this._fps);
+      parseTimeToFrames(time, this._fps);
     return new HandPerformancePointBuilder(frame, this._fps, this._cues);
   }
 
@@ -112,9 +112,9 @@ export class HandPerformanceTrackBuilder {
     end: string | number,
   ): HandPerformanceSpanBuilder {
     const startFrame =
-      typeof start === "number" ? start : parseTimeToFrames(start, this._fps);
+      parseTimeToFrames(start, this._fps);
     const endFrame =
-      typeof end === "number" ? end : parseTimeToFrames(end, this._fps);
+      parseTimeToFrames(end, this._fps);
 
     if (endFrame <= startFrame) {
       throw new Error(

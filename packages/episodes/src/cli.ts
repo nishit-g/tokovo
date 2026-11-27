@@ -1,134 +1,50 @@
 #!/usr/bin/env node
-import { readFileSync, existsSync } from "fs";
-import { resolve } from "path";
-import {
-  dryRun,
-  formatDryRunResult,
-  formatValidationIssues,
-  validateEpisode,
-} from "./dry-run.js";
+import { formatSchedule } from "./format-schedule.js";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { prepareTrackEpisode } from "@tokovo/compiler";
+import { EpisodeDefinitionSchema } from "./types/episode-definition.js";
+import { createTokovoRuntime } from "./runtime-bootstrap.js";
+import type { AuthoredEpisode } from "./authoring.js";
 
-interface CLIOptions {
-  file?: string;
-  verbose?: boolean;
-  json?: boolean;
-  strict?: boolean;
-}
-
-function writeLine(message: string): void {
-  process.stdout.write(`${message}\n`);
-}
-
-function parseArgs(args: string[]): CLIOptions {
-  const options: CLIOptions = {};
-
-  for (let i = 0; i < args.length; i++) {
-    const arg = args[i];
-
-    if (arg === "--verbose" || arg === "-v") {
-      options.verbose = true;
-    } else if (arg === "--json" || arg === "-j") {
-      options.json = true;
-    } else if (arg === "--strict" || arg === "-s") {
-      options.strict = true;
-    } else if (!arg.startsWith("-")) {
-      options.file = arg;
-    }
-  }
-
-  return options;
-}
-
-function printUsage(): void {
-  process.stdout.write(`
-Tokovo Episode Validator
-
-Usage:
-  tokovo-validate <file.json> [options]
-
-Options:
-  -v, --verbose    Show detailed validation output
-  -j, --json       Output result as JSON
-  -s, --strict     Fail on warnings
-  -h, --help       Show this help message
-
-Examples:
-  tokovo-validate episode.json
-  tokovo-validate episode.json --verbose
-  tokovo-validate episode.json --json > result.json
-`);
-}
-
-function main(): void {
+async function main(): Promise<void> {
   const args = process.argv.slice(2);
-
-  if (args.includes("--help") || args.includes("-h") || args.length === 0) {
-    printUsage();
-    process.exit(0);
+  if (!args.length || args.includes("--help")) {
+    process.stdout.write(
+      "Usage: tokovo-validate <episode.ts|episode.js> [--json] [--schedule]\nValidates the canonical authored episode through the rendering compiler.\n",
+    );
+    return;
   }
-
-  const options = parseArgs(args);
-
-  if (!options.file) {
-    console.error("Error: No file specified");
-    printUsage();
-    process.exit(1);
-  }
-
-  const filePath = resolve(process.cwd(), options.file);
-
-  if (!existsSync(filePath)) {
-    console.error(`Error: File not found: ${filePath}`);
-    process.exit(1);
-  }
-
-  let content: string;
-  try {
-    content = readFileSync(filePath, "utf-8");
-  } catch (err) {
-    console.error(`Error reading file: ${err}`);
-    process.exit(1);
-  }
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch (err) {
-    console.error(`Error parsing JSON: ${err}`);
-    process.exit(1);
-  }
-
-  const result = dryRun(parsed, {
-    strict: options.strict,
-    collectWarnings: true,
+  const file = args.find((arg) => !arg.startsWith("-"));
+  if (!file || args.some((arg) => arg.startsWith("-") && !["--json", "--schedule"].includes(arg)))
+    throw new Error("Expected an episode module and optional --json / --schedule");
+  const imported = await import(pathToFileURL(resolve(file)).href);
+  const episode = imported.default as AuthoredEpisode;
+  EpisodeDefinitionSchema.parse(episode);
+  const ir = episode.build();
+  const runtime = createTokovoRuntime("showcase");
+  const plugins = episode.config.apps.map((id) => {
+    const plugin = runtime.pluginManager.get(id);
+    if (!plugin) throw new Error(`Missing registered app plugin: ${id}`);
+    return plugin;
   });
-
-  if (options.json) {
-    process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
-  } else {
-    writeLine(formatDryRunResult(result));
-
-    if (options.verbose && result.valid) {
-      writeLine("\n--- Validation Details ---");
-      const validation = validateEpisode(parsed);
-      if (validation.issues.length > 0) {
-        writeLine(formatValidationIssues(validation.issues));
-      } else {
-        writeLine("No validation issues found.");
-      }
-    }
-  }
-
-  if (!result.valid) {
-    process.exit(1);
-  }
-
-  if (options.strict && result.warnings.length > 0) {
-    console.error("\nFailing due to warnings (strict mode)");
-    process.exit(1);
-  }
-
-  process.exit(0);
+  prepareTrackEpisode(ir, plugins, { validate: true, log: false });
+  const result = {
+    valid: true,
+    id: ir.id,
+    fps: ir.fps,
+    durationInFrames: ir.durationInFrames,
+    apps: episode.config.apps,
+    eventCount: ir.events.length,
+    ...(args.includes("--schedule") ? { schedule: episode.inspect() } : {}),
+  };
+  process.stdout.write(
+    args.includes("--json")
+      ? `${JSON.stringify(result, null, 2)}\n`
+      : `Validated ${ir.id}: ${ir.durationInFrames} frames at ${ir.fps}fps, ${ir.events.length} events.\n${"schedule" in result ? formatSchedule(result.schedule ?? [], ir.fps) + "\n" : ""}`,
+  );
 }
-
-main();
+main().catch((error: unknown) => {
+  process.stderr.write(`${error instanceof Error ? error.message : String(error)}\n`);
+  process.exitCode = 1;
+});

@@ -2,6 +2,13 @@ import { createLayoutCinematicSubjectProvider } from "@tokovo/core";
 
 export const InstagramCinematicSubjects = createLayoutCinematicSubjectProvider({
   ownerId: "app_instagram",
+  entityRegions: { message: ["bubble"] },
+  entityForRegion: (region) =>
+    region.tags.includes("message") &&
+    typeof region.metadata?.messageId === "string" &&
+    region.id === region.metadata.messageId
+      ? { entityType: "message", entityId: region.metadata.messageId, region: "bubble" }
+      : undefined,
   semanticSubjectIds: [
     "bottom_nav",
     "composer_caption_input",

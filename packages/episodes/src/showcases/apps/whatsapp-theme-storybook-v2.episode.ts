@@ -1,8 +1,7 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "whatsapp-theme-storybook-v2",
     title: "WhatsApp Theme Storybook V2",
     description:
@@ -14,18 +13,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 120,
     tags: ["whatsapp", "theme", "storybook", "soft", "chat"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 1260,
-    apps: ["app_whatsapp"],
+    fps: 30,
+    duration: "42s",
   },
-  build: () =>
-    episode("whatsapp-theme-storybook-v2", {
-      fps: 30,
-      duration: "42s",
-      title: "WhatsApp Theme Storybook V2",
-    })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_whatsapp",
         theme: "whatsapp-storybook",
@@ -258,6 +251,5 @@ export default defineEpisode({
         wa.openSettings("33.0s");
         wa.switchTo("dm_elm_v2", "36.0s");
         wa.openProfile("37.0s");
-      })
-      .build(),
-});
+      }),
+);

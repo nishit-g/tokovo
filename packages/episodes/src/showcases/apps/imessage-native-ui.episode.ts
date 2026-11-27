@@ -1,6 +1,5 @@
 import type { IMessageMessage } from "@tokovo/apps-imessage";
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 
 const message = (
   id: string,
@@ -24,8 +23,8 @@ const participants = [
   { id: "Ava", name: "Ava" },
 ];
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "imessage-native-ui",
     title: "iMessage Native UI",
     category: "showcase",
@@ -36,20 +35,28 @@ export default defineEpisode({
     description:
       "Native UI regression reel: single messages, grouped runs, replies, tapbacks, edits, unsend, media, SMS, light and dark appearance.",
     tags: ["imessage", "native", "visual-proof"],
+    format: "1080x1920",
+    fps: 30,
+    duration: "24s",
   },
-  config: { format: "1080x1920", durationInFrames: 720, apps: ["app_imessage"] },
-  build: () =>
-    episode("imessage-native-ui", { fps: 30, duration: "24s", title: "iMessage Native UI" })
+  (story) =>
+    story
       .device("phone", "iphone16", {
         app: "app_imessage",
-        os: { time: new Date("2026-04-10T09:41:00Z"), battery: 92, network: "wifi" },
+        os: {
+          time: new Date("2026-04-10T09:41:00Z"),
+          battery: 92,
+          network: "wifi",
+        },
       })
       .imessage("phone", "single", (im) => {
         im.at("0s").createConversation({
           id: "single",
           title: "Ava",
           participants,
-          messages: [message("single-1", "Ava", "Coffee?", { conversationId: "single" })],
+          messages: [
+            message("single-1", "Ava", "Coffee?", { conversationId: "single" }),
+          ],
         });
         im.at("0s").createConversation({
           id: "text",
@@ -58,14 +65,23 @@ export default defineEpisode({
           messages: [
             message("t1", "Ava", "Are we still on for tonight?"),
             message("t2", "Ava", "I found a place by the water."),
-            message("t3", "me", "Yes!", { tapbacks: [{ type: "heart", fromMe: false }] }),
-            message("t4", "me", "Table for three.\n7:30, by the window.", { isEdited: true }),
+            message("t3", "me", "Yes!", {
+              tapbacks: [{ type: "heart", fromMe: false }],
+            }),
+            message("t4", "me", "Table for three.\n7:30, by the window.", {
+              isEdited: true,
+            }),
             message("t5", "Ava", "The one with the tiny balcony?", {
               replyTo: { messageId: "t2" },
             }),
-            message("t6", "me", "Exactly. I'll send you the address when I get there.", {
-              status: "read",
-            }),
+            message(
+              "t6",
+              "me",
+              "Exactly. I'll send you the address when I get there.",
+              {
+                status: "read",
+              },
+            ),
             message("t7", "me", "", { isUnsent: true }),
           ],
         });
@@ -75,8 +91,12 @@ export default defineEpisode({
           isGroup: true,
           participants: [...participants, { id: "Milo", name: "Milo" }],
           messages: [
-            message("g1", "Ava", "I've booked the table.", { conversationId: "group" }),
-            message("g2", "Milo", "Amazing. I'm bringing dessert.", { conversationId: "group" }),
+            message("g1", "Ava", "I've booked the table.", {
+              conversationId: "group",
+            }),
+            message("g2", "Milo", "Amazing. I'm bringing dessert.", {
+              conversationId: "group",
+            }),
             message("g3", "Milo", "No experiments this time.", {
               conversationId: "group",
               tapbacks: [{ type: "haha", fromMe: true }],
@@ -103,7 +123,9 @@ export default defineEpisode({
                 {
                   kind: "voice",
                   duration: 12,
-                  waveform: [0.3, 0.6, 0.2, 0.9, 0.7, 0.4, 0.8, 0.2, 0.5, 0.8, 0.4, 0.3],
+                  waveform: [
+                    0.3, 0.6, 0.2, 0.9, 0.7, 0.4, 0.8, 0.2, 0.5, 0.8, 0.4, 0.3,
+                  ],
                 },
               ],
               status: "delivered",
@@ -133,7 +155,9 @@ export default defineEpisode({
           ],
           transport: "sms",
           messages: [
-            message("s1", "Delivery", "Your delivery is outside.", { conversationId: "sms" }),
+            message("s1", "Delivery", "Your delivery is outside.", {
+              conversationId: "sms",
+            }),
             message("s2", "me", "Thanks. I'll be right down.", {
               conversationId: "sms",
               status: "sent",
@@ -153,6 +177,5 @@ export default defineEpisode({
         im.at("21s").openConversation("media");
         im.at("21s").setScreen("info");
         im.at("22.5s").setScreen("media");
-      })
-      .build(),
-});
+      }),
+);

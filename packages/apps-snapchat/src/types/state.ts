@@ -10,6 +10,7 @@ export type SnapchatScreen = "chat_list" | "chat" | "snap_view";
 export interface SnapchatState {
     /** Required by the Tokovo LayoutEngine. */
     viewMode: ViewKind;
+    statusBarTheme?: "light" | "dark";
     /** Required when viewMode === "CHAT". */
     conversationId?: string;
     currentScreen?: SnapchatScreen;

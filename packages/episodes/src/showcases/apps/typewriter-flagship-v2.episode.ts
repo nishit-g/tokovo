@@ -1,5 +1,4 @@
-import { defineEpisode } from "../../types/episode-definition.js";
-import { episode } from "../../code-first-episode.js";
+import { defineEpisode } from "../../authoring.js";
 import type { TypewriterThemeConfig } from "@tokovo/apps-typewriter";
 
 const TYPEWRITER_FLAGSHIP_THEME = {
@@ -16,8 +15,8 @@ const TYPEWRITER_FLAGSHIP_THEME = {
   },
 } as const satisfies TypewriterThemeConfig;
 
-export default defineEpisode({
-  meta: {
+export default defineEpisode(
+  {
     id: "typewriter-flagship-v2",
     title: "Typewriter Flagship V2",
     description:
@@ -28,18 +27,12 @@ export default defineEpisode({
     visibility: "public",
     sortOrder: 800,
     tags: ["typewriter", "flagship", "canvas", "typing", "camera"],
-  },
-  config: {
     format: "1080x1920",
-    durationInFrames: 990,
-    apps: ["app_typewriter"],
+    fps: 30,
+    duration: "33s",
   },
-  build: () =>
-    episode("typewriter-flagship-v2", {
-      fps: 30,
-      duration: "33s",
-      title: "Typewriter Flagship V2",
-    })
+  (story) =>
+    story
       .background({ type: "solid", color: "#090b10" })
       .device("desk", "canvas", {
         app: "app_typewriter",
@@ -91,6 +84,5 @@ export default defineEpisode({
           tw.at("23.4s").key(".");
         },
         { theme: TYPEWRITER_FLAGSHIP_THEME },
-      )
-      .build(),
-});
+      ),
+);

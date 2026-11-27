@@ -5,11 +5,7 @@
  */
 import React from "react";
 import type { WorldState } from "@tokovo/core";
-import {
-  KeyboardAwareView,
-  ScrollableContent,
-  useInputField,
-} from "@tokovo/react";
+import { KeyboardAwareView, ScrollableContent, useInputField } from "@tokovo/react";
 import { useLinkedInTheme } from "./ThemeContext.js";
 import { Header, LIAvatar, LIIcon } from "./components.js";
 import { PostCard } from "./PostCard.js";
@@ -64,25 +60,28 @@ export const PostDetail: React.FC<{ world: WorldState; deviceId: string }> = ({
               authorName={author?.name ?? "LinkedIn User"}
               authorHeadline={author?.headline}
               authorAvatar={author?.avatarUrl}
-              timeAgo={post ? formatRelativeFrameTime(post.createdAt, referenceFrame) : "Now"}
+              timeAgo={
+                post
+                  ? formatRelativeFrameTime(post.createdAt, referenceFrame, world.config?.fps ?? 30)
+                  : "Now"
+              }
               content={post.text}
               image={post.media?.urls?.[0]}
               linkPreview={
                 post.linkPreview
                   ? {
-                    url: post.linkPreview.url,
-                    title: post.linkPreview.title,
-                    domain: post.linkPreview.domain,
-                    image: post.linkPreview.imageUrl,
-                  }
+                      url: post.linkPreview.url,
+                      title: post.linkPreview.title,
+                      domain: post.linkPreview.domain,
+                      image: post.linkPreview.imageUrl,
+                    }
                   : undefined
               }
               reactions={post.reactions as Partial<Record<LIReactionType, number>>}
               commentCount={comments.length}
               repostCount={getRepostCountForPost(world, deviceId, post.id)}
               commentPreview={comments.slice(-2).map((comment) => ({
-                authorName:
-                  getUserById(world, deviceId, comment.authorId)?.name ?? "Member",
+                authorName: getUserById(world, deviceId, comment.authorId)?.name ?? "Member",
                 text: comment.text,
               }))}
             />
@@ -155,7 +154,12 @@ export const PostDetail: React.FC<{ world: WorldState; deviceId: string }> = ({
                                   color: theme.colors.textTertiary,
                                 }}
                               >
-                                • {formatRelativeFrameTime(comment.createdAt, referenceFrame)}
+                                •{" "}
+                                {formatRelativeFrameTime(
+                                  comment.createdAt,
+                                  referenceFrame,
+                                  world.config?.fps ?? 30,
+                                )}
                               </span>
                             </div>
                             <div

@@ -2,6 +2,7 @@ import type { TeamsState } from "../types/index.js";
 
 export function createTeamsInitialState(): TeamsState {
   return {
+    currentUserId: "u_me",
     viewMode: "FEED",
     screen: "chat_list",
     ui: {

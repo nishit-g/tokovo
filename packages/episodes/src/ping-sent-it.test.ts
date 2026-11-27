@@ -34,7 +34,7 @@ describe("Ping Sent It", () => {
       ),
     ).toBe(true);
 
-    expect(prepared.cinematics?.storySignature).toBe(prepared.eventSignature);
+    expect(prepared.cinematics?.storySignature).toMatch(/^[a-f0-9]{16}$/);
     expect(prepared.cinematics?.cameraPrograms[0]?.coverageByOutput["portrait-main"]?.gaps).toEqual(
       [],
     );
